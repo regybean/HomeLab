@@ -33,9 +33,9 @@ lock:
 test:
     cd {{svc}} && uv run pytest
 
-# every tracked or untracked scripts/**/*.sh; no-op when none
+# every tracked or untracked scripts/**/*.sh and tests/**/*.sh; no-op when none
 shellcheck:
-    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' | xargs -0 -r shellcheck
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' | xargs -0 -r shellcheck
 
 # every scripts/**/*.test.sh, e.g. the Dependabot automerge dry run
 script-test:
