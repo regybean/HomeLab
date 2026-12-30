@@ -1,0 +1,6 @@
+FROM docker.io/library/ubuntu:26.04
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    xorriso openssl python3-yaml python3-jsonschema netplan.io ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/*
+ADD https://raw.githubusercontent.com/canonical/subiquity/26.04.1/autoinstall-schema.json /opt/autoinstall-schema.json
