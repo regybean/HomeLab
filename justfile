@@ -1,0 +1,46 @@
+# Same gate locally and in CI (.github/workflows/ci.yml runs `just gate`).
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+svc := "service"
+
+default:
+    @just --list
+
+# venv + git hooks; the Claude Code SessionStart hook runs this
+setup:
+    cd {{svc}} && uv sync
+    lefthook install
+
+# auto-fix: mutates the tree, run before `gate`
+tidy:
+    cd {{svc}} && uv run ruff format .
+    cd {{svc}} && uv run ruff check --fix .
+
+# read-only verify
+gate: lint typecheck lock test shellcheck secrets audit
+
+lint:
+    cd {{svc}} && uv run ruff check .
+    cd {{svc}} && uv run ruff format --check .
+
+typecheck:
+    cd {{svc}} && uv run pyright
+
+lock:
+    cd {{svc}} && uv lock --check
+
+test:
+    cd {{svc}} && uv run pytest
+
+# every tracked or untracked scripts/**/*.sh; no-op when none
+shellcheck:
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' | xargs -0 -r shellcheck
+
+# commit history (CI also runs a full-history job)
+secrets:
+    gitleaks git --no-banner --redact .
+
+# non-blocking: reports CVEs, never fails the gate
+audit:
+    -cd {{svc}} && uv export --frozen --format requirements-txt --no-emit-project -q | uvx pip-audit==2.10.1 --disable-pip --require-hashes -r /dev/stdin
