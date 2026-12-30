@@ -36,3 +36,6 @@ __pycache__/
 !/ha/config/automations.yaml
 !/ha/config/scripts.yaml
 !/ha/config/packages/
+
+# installer kit: ISO and build files hold the Wi-Fi password
+/installer/build/

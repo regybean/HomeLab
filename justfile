@@ -45,9 +45,9 @@ smoke:
 smoke-ha:
     scripts/smoke-ha.sh
 
-# every tracked or untracked scripts/**/*.sh, tests/**/*.sh and the fake bws helpers; no-op when none
+# every tracked or untracked scripts/**/*.sh, tests/**/*.sh, installer/*.sh and the fake bws helpers; no-op when none
 shellcheck:
-    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' 'scripts/secrets/fake/*' | xargs -0 -r shellcheck
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' 'installer/*.sh' 'scripts/secrets/fake/*' | xargs -0 -r shellcheck
 
 # every scripts/**/*.test.sh, e.g. the Dependabot automerge dry run
 script-test:
