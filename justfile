@@ -37,6 +37,10 @@ test:
 regen-goldens:
     cd {{svc}} && REGENERATE_GOLDENS=1 uv run pytest -q tests/test_tool_goldens.py
 
+# compose stack over HTTP (Docker if present, else podman); CI runs it too
+smoke:
+    scripts/smoke.sh
+
 # every tracked or untracked scripts/**/*.sh and tests/**/*.sh; no-op when none
 shellcheck:
     git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' | xargs -0 -r shellcheck

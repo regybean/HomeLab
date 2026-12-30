@@ -1,0 +1,61 @@
+# The Hub's whole stack. Hub: `bws run -- docker compose up -d` (scripts/hub-deploy.sh).
+# Mac: `just smoke` (podman). Must run under both Docker and podman compose.
+# Required secrets use `${VAR:?}`: compose refuses to start when one is unset or empty.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  homeassistant:
+    # HA bumps need a manual merge (scripts/ci/automerge-allowed.sh).
+    image: ghcr.io/home-assistant/home-assistant:2026.12.4
+    network_mode: host
+    privileged: true
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: Europe/London
+    volumes:
+      # YAML in git, runtime state gitignored; built-in backups land in ha/config/backups.
+      - ./ha/config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+
+  mosquitto:
+    image: eclipse-mosquitto:2.1.4-alpine
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/version", "-C", "1", "-W", "3"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  service:
+    image: ghcr.io/regybean/homelab-service:main
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      GATEWAY_APP_TOKEN: ${GATEWAY_APP_TOKEN:?set in Bitwarden Secrets Manager}
+      GATEWAY_CC_TOKEN: ${GATEWAY_CC_TOKEN:?set in Bitwarden Secrets Manager}
+    # Loopback only: Tailscale Funnel serves /mcp from here (scripts/hub-setup.sh).
+    ports:
+      - 127.0.0.1:8000:8000
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      # Image has no curl.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mosquitto-data:

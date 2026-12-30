@@ -29,3 +29,10 @@ npm-debug.log*
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# HA: only YAML is tracked; .storage, DB, logs, backups stay on the Hub
+/ha/config/*
+!/ha/config/configuration.yaml
+!/ha/config/automations.yaml
+!/ha/config/scripts.yaml
+!/ha/config/packages/

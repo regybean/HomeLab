@@ -5,6 +5,9 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 ## Navigation
 
 - `service/`: the **Service** (uv project, Python 3.13, FastMCP). Package `homelab/`, tests `tests/`, `Dockerfile`.
+- `compose.yaml`: the Hub's stack (HA Container on host network, Mosquitto, the Service). `compose.smoke.yaml` builds the Service locally for `just smoke`.
+- `ha/config/`: HA config bind-mounted into HA. Only YAML is tracked (`configuration.yaml`, `automations.yaml`, `scripts.yaml`, `packages/` one file per feature); runtime state, DB, logs and `backups/` are gitignored. Secrets via `!env_var`.
+- `mosquitto/`: broker config.
 - `scripts/`: Hub shell scripts (bash strict mode, shellcheck-clean). `scripts/ci/`: CI helpers; `*.test.sh` run by `just script-test`.
 - `.github/`: CI (`workflows/ci.yml`: gate, history scan, GHCR publish on main, Dependabot automerge) and `dependabot.yml`.
 - `GLOSSARY.md`: domain terms (Hub, Service, Gateway). Use them.
@@ -16,6 +19,7 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 - `just setup`: `uv sync` + `lefthook install` (runs on Claude Code session start).
 - `just tidy`: ruff format + ruff check --fix. Mutates the tree.
 - `just gate`: read-only verify. Same command CI runs.
+- `just smoke`: compose stack over HTTP (Docker if present, else podman; `COMPOSE=` overrides). Not part of `gate`; CI runs it as its own job.
 - Single steps: `just lint`, `just typecheck`, `just test`, `just lock`, `just shellcheck`, `just script-test`, `just ci-config`, `just secrets`, `just audit`.
 - `just regen-goldens`: rewrite tool schema goldens after an intended schema change. Review the diff.
 

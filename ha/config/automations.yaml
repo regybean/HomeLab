@@ -1,0 +1,9 @@
+# Built-in backup to the local agent (/config/backups = ha/config/backups on the Hub).
+# Retention follows the automatic backup settings in the HA UI.
+- id: nightly_backup
+  alias: Nightly backup
+  triggers:
+    - trigger: time
+      at: "03:00:00"
+  actions:
+    - action: backup.create_automatic

@@ -48,8 +48,18 @@ jobs:
         run: curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sudo tar -xz -C /usr/local/bin gitleaks
       - run: gitleaks git --no-banner --redact --verbose .
 
+  # Compose stack over HTTP, Docker on the runner (podman on the Mac).
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+        with:
+          just-version: "1.58.0"
+      - run: just smoke
+
   publish:
-    needs: [gate, gitleaks-history]
+    needs: [gate, gitleaks-history, smoke]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -76,7 +86,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   automerge:
-    needs: [gate, gitleaks-history]
+    needs: [gate, gitleaks-history, smoke]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:

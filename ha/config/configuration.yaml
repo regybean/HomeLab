@@ -1,0 +1,9 @@
+# Secrets come from the container env via `!env_var NAME` (no secrets.yaml).
+default_config:
+
+homeassistant:
+  # One file per feature.
+  packages: !include_dir_named packages
+
+automation: !include automations.yaml
+script: !include scripts.yaml
