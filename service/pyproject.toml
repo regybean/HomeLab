@@ -18,6 +18,8 @@ dev = [
 
 [tool.uv]
 package = false
+# uv moves together: here, service/Dockerfile, .github/workflows/ci.yml.
+required-version = "==0.12.17"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -25,9 +27,24 @@ testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
 
+# contributr's ruff config, minus its FastAPI/alembic specifics.
 [tool.ruff]
 target-version = "py313"
-line-length = 100
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "C90", "UP", "ARG", "SIM", "FA", "BLE", "N"]
+ignore = ["E501", "W191"]
+unfixable = ["F401"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.isort]
+known-first-party = ["homelab"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
 
 [tool.pyright]
 typeCheckingMode = "basic"

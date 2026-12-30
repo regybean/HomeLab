@@ -1,0 +1,16 @@
+# Commits tidy, the gate verifies (`just gate`).
+# uv runs at the version pinned by service/pyproject.toml `required-version`.
+pre-commit:
+  commands:
+    ruff-format:
+      root: service/
+      glob: "*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    ruff-fix:
+      root: service/
+      glob: "*.py"
+      run: uv run ruff check --fix {staged_files}
+      stage_fixed: true
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --no-banner --redact .

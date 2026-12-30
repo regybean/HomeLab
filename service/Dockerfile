@@ -1,6 +1,6 @@
 FROM python:3.13-slim
 
-# uv version moves together with CI and hooks.
+# uv moves together: here, service/pyproject.toml required-version, .github/workflows/ci.yml.
 COPY --from=ghcr.io/astral-sh/uv:0.12.17 /uv /bin/uv
 
 WORKDIR /app

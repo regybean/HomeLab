@@ -22,5 +22,17 @@
   "enableArtifact": false,
   "disableRemoteControl": true,
   "disableClaudeAiConnectors": true,
-  "disableArtifact": true
+  "disableArtifact": true,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && just setup"
+          }
+        ]
+      }
+    ]
+  }
 }
