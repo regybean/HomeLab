@@ -21,11 +21,11 @@ read -ra COMPOSE_CMD <<<"$COMPOSE"
 URL="http://127.0.0.1:8000"
 GATEWAY_APP_TOKEN="$(openssl rand -hex 32)"
 GATEWAY_CC_TOKEN="$(openssl rand -hex 32)"
-GATEWAY_HA_TOKEN="placeholder-until-onboarded"
+HA_TOKEN="placeholder-until-onboarded"
 HA_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 mkdir -p "$HOME/.cache"
 HA_CONFIG_DIR="$(mktemp -d "$HOME/.cache/homelab-smoke-ha.XXXXXX")"
-export GATEWAY_APP_TOKEN GATEWAY_CC_TOKEN GATEWAY_HA_TOKEN HA_ADMIN_PASSWORD HA_CONFIG_DIR
+export GATEWAY_APP_TOKEN GATEWAY_CC_TOKEN HA_TOKEN HA_ADMIN_PASSWORD HA_CONFIG_DIR
 cp ha/config/*.yaml "$HA_CONFIG_DIR/"
 cp -R ha/config/packages "$HA_CONFIG_DIR/"
 
@@ -41,7 +41,7 @@ fail() {
 
 cleanup() {
   local status=$?
-  GATEWAY_HA_TOKEN="${GATEWAY_HA_TOKEN:-unset}" # compose refuses to run, even `down`, without it
+  HA_TOKEN="${HA_TOKEN:-unset}" # compose refuses to run, even `down`, without it
   if ((status != 0)); then
     compose logs --no-color --tail 100 service homeassistant >&2 || true
   fi
@@ -65,8 +65,8 @@ ha_setup() { compose run --rm --no-deps -T "$@"; }
 # 1. HA up and onboarded through its own APIs; the long-lived token goes to the Gateway.
 compose build service
 compose up --detach homeassistant
-GATEWAY_HA_TOKEN="$(ha_setup -e HA_ADMIN_PASSWORD service python -m homelab.ha_setup onboard)"
-[[ -n "$GATEWAY_HA_TOKEN" ]] || fail "onboard printed no token"
+HA_TOKEN="$(ha_setup -e HA_ADMIN_PASSWORD service python -m homelab.ha_setup onboard)"
+[[ -n "$HA_TOKEN" ]] || fail "onboard printed no token"
 pass "HA onboarded, long-lived token created, MCP Server set up"
 
 compose up --detach --build --wait service

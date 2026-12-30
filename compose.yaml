@@ -44,8 +44,8 @@ services:
     environment:
       GATEWAY_APP_TOKEN: ${GATEWAY_APP_TOKEN:?set in Bitwarden Secrets Manager}
       GATEWAY_CC_TOKEN: ${GATEWAY_CC_TOKEN:?set in Bitwarden Secrets Manager}
-      # HA admin long-lived token (ADR 0001), from `python -m homelab.ha_setup onboard`.
-      GATEWAY_HA_TOKEN: ${GATEWAY_HA_TOKEN:?set in Bitwarden Secrets Manager}
+      # HA admin long-lived token (ADR 0001); scripts/secrets/seed.sh creates it as HA_TOKEN.
+      GATEWAY_HA_TOKEN: ${HA_TOKEN:?set in Bitwarden Secrets Manager}
     # HA is on the host network; the Service reaches it at host.docker.internal:8123.
     extra_hosts:
       - host.docker.internal:host-gateway

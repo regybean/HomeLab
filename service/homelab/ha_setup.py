@@ -1,10 +1,10 @@
 """Headless HA setup, run inside the Service image so it works the same on the Hub and in the smoke.
 
-    python -m homelab.ha_setup onboard        # env HA_ADMIN_PASSWORD; prints a long-lived token
+    python -m homelab.ha_setup onboard [--password-stdin]  # else env HA_ADMIN_PASSWORD; prints a token
     python -m homelab.ha_setup sync-scripts   # env GATEWAY_HA_TOKEN; reload scripts.yaml, expose every script
 
 `onboard` creates the admin user on a fresh HA (or logs in as it on a set-up one), finishes onboarding,
-adds the MCP Server integration once, and prints a new long-lived token for GATEWAY_HA_TOKEN.
+adds the MCP Server integration once, and prints a new long-lived token (Bitwarden key HA_TOKEN; the Service reads it as GATEWAY_HA_TOKEN).
 `sync-scripts` is what makes a new HA script a Gateway tool: HA lists a script as its own MCP tool
 only once it is exposed to Assist, and scripts are not exposed by default.
 """
@@ -129,7 +129,7 @@ def onboard(ha: HA, username: str, password: str):
     ha.finish_onboarding(token, steps)
     ha.ensure_mcp_server(token)
     # HA refuses a second token with the same client name, so a rerun (rotation) gets a fresh one.
-    name = f"gateway {datetime.now(UTC):%Y-%m-%d %H:%M:%S}"
+    name = f"gateway {datetime.now(UTC).isoformat()}"
     with ha.websocket(token) as call:
         return call({"type": "auth/long_lived_access_token", "client_name": name, "lifespan": 3650})
 
@@ -157,13 +157,16 @@ def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(prog="python -m homelab.ha_setup")
     parser.add_argument("--url", default=os.environ.get("GATEWAY_HA_URL", DEFAULT_URL))
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("onboard").add_argument("--username", default="admin")
+    onboard_cmd = commands.add_parser("onboard")
+    onboard_cmd.add_argument("--username", default="admin")
+    onboard_cmd.add_argument("--password-stdin", action="store_true", help="read the admin password from stdin")
     commands.add_parser("sync-scripts")
     args = parser.parse_args(argv)
 
     ha = HA(args.url)
     if args.command == "onboard":
-        print(onboard(ha, args.username, _env("HA_ADMIN_PASSWORD")))
+        password = sys.stdin.read().strip() if args.password_stdin else _env("HA_ADMIN_PASSWORD")
+        print(onboard(ha, args.username, password))
     else:
         for entity_id in sync_scripts(ha, _env("GATEWAY_HA_TOKEN")):
             print(f"exposed {entity_id}", file=sys.stderr)
