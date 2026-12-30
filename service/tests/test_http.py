@@ -1,9 +1,8 @@
 import pytest
-from pydantic import SecretStr
 from starlette.testclient import TestClient
 
 from homelab.asgi import create_app
-from homelab.settings import Settings
+from tests.support import APP_TOKEN, CC_TOKEN, make_deps
 
 INIT = {
     "jsonrpc": "2.0",
@@ -20,8 +19,7 @@ HEADERS = {"Accept": "application/json, text/event-stream"}
 
 @pytest.fixture
 def client():
-    settings = Settings(app_token=SecretStr("app-secret"), cc_token=SecretStr("cc-secret"))
-    with TestClient(create_app(settings)) as c:
+    with TestClient(create_app(make_deps())) as c:
         yield c
 
 
@@ -31,7 +29,14 @@ def test_mcp_rejects_missing_or_wrong_token(client, auth):
     assert client.post("/mcp", json=INIT, headers=headers).status_code == 401
 
 
-@pytest.mark.parametrize("token", ["app-secret", "cc-secret"])
+@pytest.mark.parametrize("token", [APP_TOKEN, CC_TOKEN])
 def test_mcp_accepts_each_client_token(client, token):
     headers = HEADERS | {"Authorization": f"Bearer {token}"}
     assert client.post("/mcp", json=INIT, headers=headers).status_code == 200
+
+
+def test_health_is_ok_without_a_token(client):
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}

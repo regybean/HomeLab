@@ -4,6 +4,7 @@ import uvicorn
 from pydantic import ValidationError
 
 from homelab.asgi import create_app
+from homelab.deps import Deps
 from homelab.settings import Settings
 
 
@@ -17,7 +18,7 @@ def load_settings():
 
 
 def main():
-    uvicorn.run(create_app(load_settings()), host="0.0.0.0", port=8000)
+    uvicorn.run(create_app(Deps(settings=load_settings())), host="0.0.0.0", port=8000)
 
 
 if __name__ == "__main__":

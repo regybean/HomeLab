@@ -9,3 +9,4 @@ class Settings(BaseSettings):
 
     app_token: SecretStr
     cc_token: SecretStr
+    max_response_bytes: int = 1_000_000

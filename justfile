@@ -33,6 +33,10 @@ lock:
 test:
     cd {{svc}} && uv run pytest
 
+# rewrite tool schema goldens after an intended schema change; review the diff
+regen-goldens:
+    cd {{svc}} && REGENERATE_GOLDENS=1 uv run pytest -q tests/test_tool_goldens.py
+
 # every tracked or untracked scripts/**/*.sh; no-op when none
 shellcheck:
     git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' | xargs -0 -r shellcheck

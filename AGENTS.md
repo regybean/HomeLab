@@ -16,6 +16,15 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 - `just tidy`: ruff format + ruff check --fix. Mutates the tree.
 - `just gate`: read-only verify. Same command CI runs.
 - Single steps: `just lint`, `just typecheck`, `just test`, `just lock`, `just shellcheck`, `just secrets`, `just audit`.
+- `just regen-goldens`: rewrite tool schema goldens after an intended schema change. Review the diff.
+
+## Adding a tool
+
+- Own module per domain in `service/homelab/`, exposing `build(deps) -> FastMCP` made with `domain(name)`. Register it in `DOMAINS` (`server.py`); its tools are exposed as `<namespace>_<tool>`.
+- Async function, typed args, Pydantic return, docstring = description, one preset from `annotations.py` (`READ` for read-only).
+- Caller-facing failures: raise a `DomainError` subclass. Anything else is masked.
+- New outside dependency: add a field to `Deps` (`deps.py`); tests pass a fake.
+- Test with in-process `Client(build_server(make_deps()))` (`tests/support.py`), then `just regen-goldens`.
 
 ## What must pass
 
