@@ -33,9 +33,9 @@ lock:
 test:
     cd {{svc}} && uv run pytest
 
-# every tracked or untracked scripts/**/*.sh; no-op when none
+# every tracked or untracked scripts/**/*.sh and installer/*.sh; no-op when none
 shellcheck:
-    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' | xargs -0 -r shellcheck
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'installer/*.sh' | xargs -0 -r shellcheck
 
 # commit history (CI also runs a full-history job)
 secrets:

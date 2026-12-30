@@ -42,8 +42,7 @@ def autoinstall(net: dict, password_hash: str, pubkey: str) -> dict:
         "storage": {"layout": {"name": "direct"}},
         "packages": ["openssh-server", "avahi-daemon"],
         "late-commands": [
-            "install -m 600 -o root -g root /cdrom/hub/60-hub-wifi.yaml"
-            " /target/etc/netplan/60-hub-wifi.yaml",
+            "install -m 600 -o root -g root /cdrom/hub/60-hub-wifi.yaml /target/etc/netplan/60-hub-wifi.yaml",
         ],
         "shutdown": "reboot",
     }
