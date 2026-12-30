@@ -18,7 +18,7 @@ tidy:
     cd {{svc}} && uv run ruff check --fix .
 
 # read-only verify
-gate: lint typecheck lock test shellcheck secrets audit
+gate: lint typecheck lock test shellcheck script-test ci-config secrets audit
 
 lint:
     cd {{svc}} && uv run ruff check .
@@ -37,9 +37,18 @@ test:
 regen-goldens:
     cd {{svc}} && REGENERATE_GOLDENS=1 uv run pytest -q tests/test_tool_goldens.py
 
-# every tracked or untracked scripts/**/*.sh; no-op when none
+# every tracked or untracked scripts/**/*.sh and tests/**/*.sh; no-op when none
 shellcheck:
-    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' | xargs -0 -r shellcheck
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' | xargs -0 -r shellcheck
+
+# every scripts/**/*.test.sh, e.g. the Dependabot automerge dry run
+script-test:
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.test.sh' | xargs -0 -r -n1 bash
+
+# schema-check Dependabot config and workflows
+ci-config:
+    uvx check-jsonschema==0.40.0 --builtin-schema vendor.dependabot .github/dependabot.yml
+    uvx check-jsonschema==0.40.0 --builtin-schema vendor.github-workflows .github/workflows/*.yml
 
 # commit history (CI also runs a full-history job)
 secrets:

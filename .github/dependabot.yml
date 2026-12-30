@@ -1,0 +1,25 @@
+# Dependabot (not Renovate: no app install). Automerge on green lives in ci.yml `automerge`,
+# which skips HA image bumps (scripts/ci/automerge-allowed.sh). Keep HA out of any group so its
+# bump is always its own PR.
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: uv
+    directory: /service
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
