@@ -9,6 +9,8 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 - `ha/config/`: HA config bind-mounted into HA. Only YAML is tracked (`configuration.yaml`, `automations.yaml`, `scripts.yaml`, `packages/` one file per feature); runtime state, DB, logs and `backups/` are gitignored. Secrets via `!env_var`.
 - `mosquitto/`: broker config.
 - `scripts/`: Hub shell scripts (bash strict mode, shellcheck-clean). `scripts/ci/`: CI helpers; `*.test.sh` run by `just script-test`.
+- `scripts/secrets/`: `seed.sh` creates every `.env.example` key in Bitwarden Secrets Manager (`rotate KEY` replaces one); `qr.sh KEY` shows one as a terminal QR. bws/qrencode run in podman (`Containerfile`); tests use `fake/bws`.
+- `.env.example`: every secret key, one comment each. New secret: add it here, to `compose.yaml` (`${VAR:?}`), `scripts/smoke.sh` exports, and `scripts/secrets/seed.sh`.
 - `.github/`: CI (`workflows/ci.yml`: gate, history scan, GHCR publish on main, Dependabot automerge) and `dependabot.yml`.
 - `GLOSSARY.md`: domain terms (Hub, Service, Gateway). Use them.
 - `docs/adr/`: decisions. `docs/plan/features.md`: feature plan. `docs/research/`: background, incl. `contributr-fastmcp-patterns.md`.
