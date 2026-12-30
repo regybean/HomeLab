@@ -1,0 +1,52 @@
+[project]
+name = "homelab-service"
+version = "0.1.0"
+requires-python = "==3.13.*"
+dependencies = [
+    "fastmcp>=4.2.12",
+    "pydantic-settings>=2.16.4",
+    "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff==0.17.8",
+]
+
+[tool.uv]
+package = false
+# uv moves together: here, service/Dockerfile, .github/workflows/ci.yml.
+required-version = "==0.12.17"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+
+# contributr's ruff config, minus its FastAPI/alembic specifics.
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "C90", "UP", "ARG", "SIM", "FA", "BLE", "N"]
+ignore = ["E501", "W191"]
+unfixable = ["F401"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.isort]
+known-first-party = ["homelab"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"

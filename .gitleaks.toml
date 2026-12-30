@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "example files hold placeholders, never real secrets"
+paths = ['''\.example$''']
