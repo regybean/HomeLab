@@ -20,7 +20,8 @@ read -ra COMPOSE_CMD <<<"$COMPOSE"
 URL="http://127.0.0.1:8000"
 GATEWAY_APP_TOKEN="$(openssl rand -hex 32)"
 GATEWAY_CC_TOKEN="$(openssl rand -hex 32)"
-export GATEWAY_APP_TOKEN GATEWAY_CC_TOKEN
+GATEWAY_HA_TOKEN="$(openssl rand -hex 32)" # HA is absent here; scripts/smoke-ha.sh uses a real one
+export GATEWAY_APP_TOKEN GATEWAY_CC_TOKEN GATEWAY_HA_TOKEN
 
 compose() {
   "${COMPOSE_CMD[@]}" -p homelab-smoke -f compose.yaml -f compose.smoke.yaml "$@"

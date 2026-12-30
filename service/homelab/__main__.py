@@ -18,7 +18,7 @@ def load_settings():
 
 
 def main():
-    uvicorn.run(create_app(Deps(settings=load_settings())), host="0.0.0.0", port=8000)
+    uvicorn.run(create_app(Deps.from_settings(load_settings())), host="0.0.0.0", port=8000)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,11 @@
+# `just smoke-ha` overlay: a throwaway HA config dir (under $HOME: the podman VM can't see /tmp).
+# HA leaves the host network here: on Mac podman, host-gateway is the Mac, not the VM HA runs in.
+# The Hub path (host network + host.docker.internal) is plain Docker and not exercised by this smoke.
+services:
+  homeassistant:
+    network_mode: !reset null
+    volumes:
+      - ${HA_CONFIG_DIR:?set by scripts/smoke-ha.sh}:/config
+  service:
+    environment:
+      GATEWAY_HA_URL: http://homeassistant:8123

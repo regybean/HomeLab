@@ -44,6 +44,11 @@ services:
     environment:
       GATEWAY_APP_TOKEN: ${GATEWAY_APP_TOKEN:?set in Bitwarden Secrets Manager}
       GATEWAY_CC_TOKEN: ${GATEWAY_CC_TOKEN:?set in Bitwarden Secrets Manager}
+      # HA admin long-lived token (ADR 0001), from `python -m homelab.ha_setup onboard`.
+      GATEWAY_HA_TOKEN: ${GATEWAY_HA_TOKEN:?set in Bitwarden Secrets Manager}
+    # HA is on the host network; the Service reaches it at host.docker.internal:8123.
+    extra_hosts:
+      - host.docker.internal:host-gateway
     # Loopback only: Tailscale Funnel serves /mcp from here (scripts/hub-setup.sh).
     ports:
       - 127.0.0.1:8000:8000

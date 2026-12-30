@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastmcp import FastMCP
 from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 
-from homelab import system
+from homelab import ha, system
 from homelab.call_log import CallLog
 from homelab.deps import Deps
 from homelab.errors import DomainErrors
@@ -28,17 +28,22 @@ def _auth(settings: Settings):
     )
 
 
+def _exposed(namespace: str, tool: str):
+    return f"{namespace}_{tool}" if namespace else tool
+
+
 async def _check_unique(mounted: Mapping[str, FastMCP]):
     """FastMCP only warns when two mounts expose one name; we refuse to start."""
     names = Counter[str]()
     for namespace, sub in mounted.items():
-        names.update(f"{namespace}_{tool.name}" for tool in await sub.list_tools())
+        names.update(_exposed(namespace, tool.name) for tool in await sub.list_tools())
     if clashes := sorted(name for name, count in names.items() if count > 1):
         raise ValueError(f"duplicate tool names across sub-servers: {', '.join(clashes)}")
 
 
 def build_server(deps: Deps, *, domains: Mapping[str, Domain] = DOMAINS):
-    mounted = {namespace: build(deps) for namespace, build in domains.items()}
+    # "" = unprefixed: HA's tools keep their own names.
+    mounted = {namespace: build(deps) for namespace, build in domains.items()} | {"": ha.build(deps)}
 
     @asynccontextmanager
     async def refuse_collisions(_server: FastMCP):
@@ -59,5 +64,5 @@ def build_server(deps: Deps, *, domains: Mapping[str, Domain] = DOMAINS):
     )
     add_health_route(server)
     for namespace, sub in mounted.items():
-        server.mount(sub, namespace=namespace)
+        server.mount(sub, namespace=namespace or None)
     return server

@@ -5,7 +5,7 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 ## Navigation
 
 - `service/`: the **Service** (uv project, Python 3.13, FastMCP). Package `homelab/`, tests `tests/`, `Dockerfile`.
-- `compose.yaml`: the Hub's stack (HA Container on host network, Mosquitto, the Service). `compose.smoke.yaml` builds the Service locally for `just smoke`.
+- `compose.yaml`: the Hub's stack (HA Container on host network, Mosquitto, the Service). `compose.smoke.yaml` builds the Service locally for `just smoke`. `compose.smoke-ha.yaml` gives `just smoke-ha` a throwaway HA config.
 - `ha/config/`: HA config bind-mounted into HA. Only YAML is tracked (`configuration.yaml`, `automations.yaml`, `scripts.yaml`, `packages/` one file per feature); runtime state, DB, logs and `backups/` are gitignored. Secrets via `!env_var`.
 - `mosquitto/`: broker config.
 - `scripts/`: Hub shell scripts (bash strict mode, shellcheck-clean). `scripts/ci/`: CI helpers; `*.test.sh` run by `just script-test`.
@@ -20,11 +20,15 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 - `just tidy`: ruff format + ruff check --fix. Mutates the tree.
 - `just gate`: read-only verify. Same command CI runs.
 - `just smoke`: compose stack over HTTP (Docker if present, else podman; `COMPOSE=` overrides). Not part of `gate`; CI runs it as its own job.
+- `just smoke-ha`: real HA in compose, onboarded headlessly, behind the Gateway. Local only, because it pulls the HA image.
 - Single steps: `just lint`, `just typecheck`, `just test`, `just lock`, `just shellcheck`, `just script-test`, `just ci-config`, `just secrets`, `just audit`.
 - `just regen-goldens`: rewrite tool schema goldens after an intended schema change. Review the diff.
 
 ## Adding a tool
 
+Full steps, including the no-code HA script path: [docs/agents/adding-tools.md](docs/agents/adding-tools.md).
+
+- HA script: add it to `ha/config/`. The Gateway proxies HA's `/api/mcp` unprefixed (`service/homelab/ha.py`), and the deploy runs `homelab.ha_setup sync-scripts`.
 - Own module per domain in `service/homelab/`, exposing `build(deps) -> FastMCP` made with `domain(name)`. Register it in `DOMAINS` (`server.py`); its tools are exposed as `<namespace>_<tool>`.
 - Async function, typed args, Pydantic return, docstring = description, one preset from `annotations.py` (`READ` for read-only).
 - Caller-facing failures: raise a `DomainError` subclass. Anything else is masked.

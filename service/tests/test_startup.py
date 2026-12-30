@@ -26,9 +26,20 @@ def test_refuses_to_start_without_a_token():
 
 
 # compose passes an unset `${VAR}` through as an empty string
-@pytest.mark.parametrize("empty", ["GATEWAY_APP_TOKEN", "GATEWAY_CC_TOKEN"])
+TOKENS = {"GATEWAY_APP_TOKEN": "app-secret", "GATEWAY_CC_TOKEN": "cc-secret", "GATEWAY_HA_TOKEN": "ha-secret"}
+
+
+@pytest.mark.parametrize("missing", list(TOKENS))
+def test_refuses_to_start_without_each_token(missing: str):
+    proc = start_with(**{name: value for name, value in TOKENS.items() if name != missing})
+
+    assert proc.returncode != 0
+    assert missing in proc.stderr
+
+
+@pytest.mark.parametrize("empty", list(TOKENS))
 def test_refuses_to_start_with_an_empty_token(empty: str):
-    tokens = {"GATEWAY_APP_TOKEN": "app-secret", "GATEWAY_CC_TOKEN": "cc-secret", empty: ""}
+    tokens = TOKENS | {empty: ""}
 
     proc = start_with(**tokens)
 

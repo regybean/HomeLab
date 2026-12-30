@@ -41,6 +41,10 @@ regen-goldens:
 smoke:
     scripts/smoke.sh
 
+# real HA behind the Gateway (onboarding, new script -> tool, HA restart); local only, pulls HA
+smoke-ha:
+    scripts/smoke-ha.sh
+
 # every tracked or untracked scripts/**/*.sh and tests/**/*.sh; no-op when none
 shellcheck:
     git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' | xargs -0 -r shellcheck
