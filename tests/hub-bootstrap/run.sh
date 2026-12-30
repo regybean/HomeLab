@@ -32,7 +32,7 @@ until [[ "$(in_hub systemctl is-system-running --wait 2>/dev/null || true)" =~ r
 done
 
 in_hub mkdir -p /opt/homelab
-COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -C "$REPO_ROOT" --exclude .git --exclude .claude -cf - . | in_hub tar -xf - -C /opt/homelab
+COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -C "$REPO_ROOT" --exclude .git --exclude .claude --exclude .venv -cf - . | in_hub tar -xf - -C /opt/homelab
 
 echo "--- run 1 (log: $LOG_DIR/run1.log)"
 if printf '%s' "$TOKEN" | in_hub /opt/homelab/scripts/hub-setup.sh "${FLAGS[@]}" >"$LOG_DIR/run1.log" 2>&1; then
