@@ -35,10 +35,6 @@ lock:
 test:
     cd {{svc}} && uv run pytest
 
-# after an intended tool contract change: rewrite service/tests/tool_schemas/*.json from the live tools; review the git diff
-update-tool-schemas:
-    cd {{svc}} && UPDATE_TOOL_SCHEMAS=1 uv run pytest -q tests/test_tool_schemas.py
-
 # compose stack over HTTP (Docker if present, else podman); CI runs it too
 smoke:
     scripts/smoke.sh

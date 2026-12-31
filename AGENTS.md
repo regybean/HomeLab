@@ -30,7 +30,6 @@ Wiped laptop to live Hub: `scripts/go-live.sh` from the Mac, repo root. Resumabl
 - `just hub-bootstrap-test`: `scripts/hub-setup.sh` twice in an Ubuntu systemd container (podman; `PODMAN=` overrides), second run must change nothing. Several minutes; CI runs it as its own job.
 - `just smoke-ha`: real HA in compose, onboarded headlessly, behind the Gateway. Local only, because it pulls the HA image.
 - Single steps: `just lint`, `just typecheck`, `just test`, `just lock`, `just shellcheck`, `just script-test`, `just ci-config`, `just secrets`, `just audit`.
-- `just update-tool-schemas`: each tool's schema, as clients see it, is committed in `service/tests/tool_schemas/<tool>.json` and `just test` fails when one drifts. After an intended tool change, run this to rewrite the files, then review the git diff.
 
 ## Adding a tool
 
@@ -41,7 +40,7 @@ Full steps, including the no-code HA script path: [docs/agents/adding-tools.md](
 - Async function, typed args, Pydantic return, docstring = description, one preset from `annotations.py` (`READ` for read-only).
 - Caller-facing failures: raise a `DomainError` subclass. Anything else is masked.
 - New outside dependency: add a field to `Deps` (`deps.py`), built in `Deps.from_settings`.
-- Test with in-process `Client(build_server(make_deps()))` (`tests/support.py`), then `just update-tool-schemas`.
+- Test with in-process `Client(build_server(make_deps()))` (`tests/support.py`).
 
 ## Testing
 

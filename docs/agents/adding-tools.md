@@ -18,12 +18,11 @@ Testing:
 
 Proxied names must not clash with the Gateway's own tools (`<domain>_<tool>`). Own tools clashing with each other stop the Service at startup. An HA tool with an own tool's name is hidden (the own tool wins) and every tool list logs `{"event": "ha_tool_collision", "tools": [...]}`: rename the HA script.
 
-## Python tool (code, test, schema file)
+## Python tool (code, test)
 
 1. Create a module per domain, `service/homelab/<domain>.py`, with `build(deps) -> FastMCP` made through `domain("<domain>")`. Register it in `DOMAINS` in `server.py`. Its tools are exposed as `<domain>_<tool>`.
 2. Write each tool as an async function with typed args, a Pydantic return type and a docstring, which becomes the description. Pick one preset from `annotations.py` (`READ`, `CREATE`, `UPDATE` or `SET`).
 3. For a failure the caller should see, raise a `DomainError` subclass. Every other error is masked.
 4. Put any new outside dependency in a field on `Deps` (`deps.py`) and build it in `Deps.from_settings`. Don't fake it in tests: check it against the real thing in a container, the way `just smoke-ha` does for HA.
 5. Test in process with `Client(build_server(make_deps()))` from `tests/support.py`. See `tests/test_system.py`.
-6. Run `just update-tool-schemas`. It writes the tool's schema, as clients see it, to `service/tests/tool_schemas/<name>.json`. Review and commit it; `just test` fails whenever a schema drifts from its file.
-7. Run `just tidy && just gate`.
+6. Run `just tidy && just gate`.
