@@ -110,8 +110,8 @@ for check in "docker compose version" "docker info" "bws --version" "tailscale v
   fi
 done
 
-# timesyncd won't run in a container (ConditionVirtualization), so check it is enabled.
-if [[ "$(in_hub systemctl is-enabled systemd-timesyncd)" == enabled ]]; then
+# timesyncd won't run in a container (ConditionVirtualization), so check NTP is on, not synced.
+if [[ "$(in_hub timedatectl show -p NTP --value)" == yes ]]; then
   pass "time sync enabled"
 else
   fail "time sync off"

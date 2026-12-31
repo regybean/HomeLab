@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Fake timedatectl: `set-ntp true` enables timesyncd for fake systemctl.
+# Fake timedatectl: `set-ntp true` enables timesyncd for fake systemctl; `show -p NTP --value` reads it.
 set -euo pipefail
 mkdir -p /fake/state/systemd
-[[ "$*" == "set-ntp true" ]] && touch /fake/state/systemd/systemd-timesyncd.enabled
+case "$*" in
+  "set-ntp true") touch /fake/state/systemd/systemd-timesyncd.enabled ;;
+  "show -p NTP --value") [[ -e /fake/state/systemd/systemd-timesyncd.enabled ]] && echo yes || echo no ;;
+  *) ;;
+esac
 exit 0
