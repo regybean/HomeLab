@@ -5,10 +5,12 @@ set -euo pipefail
 st=/fake/state/systemd
 mkdir -p "$st"
 quiet=false
+now=false
 args=()
 for a in "$@"; do
   case "$a" in
     -q | --quiet) quiet=true ;;
+    --now) now=true ;;
     *) args+=("$a") ;;
   esac
 done
@@ -25,7 +27,10 @@ state_of() {
 case "$cmd" in
   is-enabled) state_of enabled enabled disabled ;;
   is-active) state_of active active inactive ;;
-  enable) touch "$st/$unit.enabled" ;;
+  enable)
+    touch "$st/$unit.enabled"
+    ! $now || touch "$st/$unit.active"
+    ;;
   start)
     if [[ "$unit" == homelab-deploy.service ]]; then
       creds="$(mktemp -d)"

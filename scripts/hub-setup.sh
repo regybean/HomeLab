@@ -165,8 +165,9 @@ step_token() {
 step_timesync() {
   begin
   apt_install systemd-timesyncd
-  if [[ "$(timedatectl show -p NTP --value)" != yes ]]; then
-    timedatectl set-ntp true
+  # What `timedatectl set-ntp true` does, minus timedated: check and action on the same unit state.
+  if ! systemctl is-enabled -q systemd-timesyncd; then
+    systemctl enable -q --now systemd-timesyncd
     step_changed=true
   fi
   finish timesync "NTP on"
