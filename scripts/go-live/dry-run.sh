@@ -171,18 +171,29 @@ grep -qx "GATEWAY_CC_TOKEN=$cc" "$dry/env.local" && [[ "$(stat -f '%Lp' "$dry/en
   pass "cc token in .env.local (600) for Claude Code" || fail ".env.local missing the cc token"
 [[ ! -e "$dry/state/secrets" ]] && pass "secrets removed from the state dir" || fail "state secrets left behind"
 
+echo "--- GHCR token rotated in the secrets manager: the next hub-setup logs in again"
+ghcr_rotated="ghp_rot$(rand)"
+jq --arg v "$ghcr_rotated" 'map(if .key == "GHCR_READ_TOKEN" then .value = $v else . end)' "$FAKE_BWS_DB" >"$dry/db.tmp" &&
+  mv "$dry/db.tmp" "$FAKE_BWS_DB"
+hub_setup() { pm exec "$cid" /opt/homelab/scripts/hub-setup.sh --skip-hardware --skip-browser </dev/null; }
+hub_setup >"$dry/rotate-1.log" 2>&1 || fail "hub-setup after rotation exited non-zero"
+hub_setup >"$dry/rotate-2.log" 2>&1 || fail "hub-setup rerun exited non-zero"
+[[ "$(pm exec "$cid" jq -r '.auths["ghcr.io"].auth' /root/.docker/config.json)" == "$(printf 'regybean:%s' "$ghcr_rotated" | base64)" ]] &&
+  grep -Eq '^changed +ghcr-login' "$dry/rotate-1.log" && grep -Eq '^ok +ghcr-login' "$dry/rotate-2.log" &&
+  pass "rotated GHCR token applied once" || fail "rotated GHCR token not applied (or relogin every run)"
+
 echo "--- no secret echoed or logged"
 pm logs "$cid" >"$dry/hub-container.log" 2>&1 || true
 leaks=0
 while IFS= read -r value; do
   [[ -n "$value" ]] || continue
-  for log in run-a.log run-b.log run-c.log state/state.env state/summary.md gh.log open.log runner-argv hub-container.log; do
+  for log in run-a.log run-b.log run-c.log rotate-1.log rotate-2.log state/state.env state/summary.md gh.log open.log runner-argv hub-container.log; do
     if grep -qF -- "$value" "$dry/$log" 2>/dev/null; then
       fail "a secret appears in $log"
       leaks=$((leaks + 1))
     fi
   done
-done < <(printf '%s\n' "$wifi_psk" "$hub_password" "$FAKE_BWS_TOKEN" "$ghcr_token"; jq -r '.[].value' "$FAKE_BWS_DB")
+done < <(printf '%s\n' "$wifi_psk" "$hub_password" "$FAKE_BWS_TOKEN" "$ghcr_token" "$ghcr_rotated"; jq -r '.[].value' "$FAKE_BWS_DB")
 ((leaks > 0)) || pass "no secret value in wizard output, state, gh calls or host command lines"
 
 echo "--- $failures failure(s)"

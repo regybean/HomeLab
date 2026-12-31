@@ -265,23 +265,32 @@ step_ghcr_login() {
     return
   fi
   begin
-  if ! jq -e '.auths["ghcr.io"]' /root/.docker/config.json >/dev/null 2>&1; then
-    (
-      if [[ -f "$DEPLOY_ENV" ]]; then
-        set -a
-        # shellcheck source=/dev/null
-        . "$DEPLOY_ENV"
-        set +a
-      fi
-      BWS_ACCESS_TOKEN="$(<"$TOKEN_FILE")"
-      export BWS_ACCESS_TOKEN GHCR_USER
-      # GHCR_READ_TOKEN is expanded by the inner shell from the env bws injects.
-      # shellcheck disable=SC2016
-      bws run -- sh -c 'printf %s "$GHCR_READ_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin' >/dev/null
-    )
-    step_changed=true
-  fi
-  finish ghcr-login "docker logged in to ghcr.io as $GHCR_USER"
+  local rc=0
+  (
+    if [[ -f "$DEPLOY_ENV" ]]; then
+      set -a
+      # shellcheck source=/dev/null
+      . "$DEPLOY_ENV"
+      set +a
+    fi
+    BWS_ACCESS_TOKEN="$(<"$TOKEN_FILE")"
+    export BWS_ACCESS_TOKEN GHCR_USER
+    # The inner shell expands GHCR_READ_TOKEN from the env bws injects, so it never
+    # hits a command line. Docker keeps base64(user:token) in config.json: equal means
+    # already logged in with the current token (exit 10); else (first run or rotated) log in.
+    # shellcheck disable=SC2016
+    bws run -- sh -c '
+      want="$(printf "%s:%s" "$GHCR_USER" "$GHCR_READ_TOKEN" | base64 -w0)"
+      have="$(jq -r ".auths[\"ghcr.io\"].auth // empty" /root/.docker/config.json 2>/dev/null || true)"
+      [ "$want" = "$have" ] && exit 10
+      printf %s "$GHCR_READ_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null'
+  ) || rc=$?
+  case "$rc" in
+    0) step_changed=true ;;
+    10) ;;
+    *) die "ghcr login failed (exit $rc)" ;;
+  esac
+  finish ghcr-login "docker logged in to ghcr.io as $GHCR_USER with the current GHCR_READ_TOKEN"
 }
 
 step_deploy_timer() {

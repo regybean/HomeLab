@@ -57,9 +57,11 @@ compose() {
 
 case "${1:-}" in
   login)
-    cat >/dev/null
+    # Like the real one without a credential store: auth = base64(user:password).
+    [[ "${3:-}" == -u ]] || { echo "fake docker: login wants: login REGISTRY -u USER --password-stdin" >&2; exit 2; }
+    auth="$(printf '%s:%s' "$4" "$(cat)" | base64 -w0)"
     mkdir -p /root/.docker
-    echo '{"auths": {"ghcr.io": {"auth": "fake"}}}' >/root/.docker/config.json
+    jq -n --arg reg "$2" --arg auth "$auth" '{auths: {($reg): {auth: $auth}}}' >/root/.docker/config.json
     echo "Login Succeeded"
     ;;
   compose) shift; compose "$@" ;;
