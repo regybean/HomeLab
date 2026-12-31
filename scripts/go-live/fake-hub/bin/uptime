@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
 # Fake uptime: `-s` is the fake boot time, which a fake reboot changes.
+set -euo pipefail
 cat /fake/state/boot-time
