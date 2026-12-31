@@ -32,22 +32,30 @@ def _exposed(namespace: str, tool: str):
     return f"{namespace}_{tool}" if namespace else tool
 
 
+async def _exposed_names(mounted: Mapping[str, FastMCP]):
+    """Every exposed tool name, once per sub-server that exposes it."""
+    return [_exposed(namespace, tool.name) for namespace, sub in mounted.items() for tool in await sub.list_tools()]
+
+
 async def _check_unique(mounted: Mapping[str, FastMCP]):
     """FastMCP only warns when two mounts expose one name; we refuse to start."""
-    names = Counter[str]()
-    for namespace, sub in mounted.items():
-        names.update(_exposed(namespace, tool.name) for tool in await sub.list_tools())
+    names = Counter(await _exposed_names(mounted))
     if clashes := sorted(name for name, count in names.items() if count > 1):
         raise ValueError(f"duplicate tool names across sub-servers: {', '.join(clashes)}")
 
 
 def build_server(deps: Deps, *, domains: Mapping[str, Domain] = DOMAINS):
-    # "" = unprefixed: HA's tools keep their own names.
-    mounted = {namespace: build(deps) for namespace, build in domains.items()} | {"": ha.build(deps)}
+    own = {namespace: build(deps) for namespace, build in domains.items()}
+
+    async def own_names():
+        return set(await _exposed_names(own))
+
+    # HA last and unprefixed: its tools keep their own names, and own tools win a clash (ha.py).
+    mounted = own | {"": ha.build(deps, own_names)}
 
     @asynccontextmanager
     async def refuse_collisions(_server: FastMCP):
-        await _check_unique(mounted)
+        await _check_unique(own)
         yield {}
 
     server = FastMCP(
