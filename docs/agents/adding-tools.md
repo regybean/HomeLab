@@ -16,7 +16,7 @@ Testing:
 - Locally, `just smoke-ha` runs the same flow end to end against real HA in podman.
 - On the Hub, a failed deploy tick retries sync-scripts on the next one.
 
-Proxied names must not clash with the Gateway's own tools (`<domain>_<tool>`). The Service checks for clashes at startup and refuses to start if it finds one. If HA is down at startup, the check covers only the own tools.
+Proxied names must not clash with the Gateway's own tools (`<domain>_<tool>`). Own tools clashing with each other stop the Service at startup. An HA tool with an own tool's name is hidden (the own tool wins) and every tool list logs `{"event": "ha_tool_collision", "tools": [...]}`: rename the HA script.
 
 ## Python tool (code, test, golden)
 
