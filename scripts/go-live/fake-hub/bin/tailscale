@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Fake tailscale: `up` prints a login link and logs in; `funnel` prints the
+# enable link and stores the serve config hub-setup.sh checks for.
+set -euo pipefail
+st=/fake/state/tailscale
+mkdir -p "$st"
+name=hub.tail-dry.ts.net
+case "${1:-}" in
+  status)
+    if [[ -f "$st/up" ]]; then state=Running; else state=NeedsLogin; fi
+    jq -n --arg s "$state" --arg n "$name." '{BackendState: $s, Self: {DNSName: $n}}'
+    ;;
+  up)
+    printf '\nTo authenticate, visit:\n\n\thttps://login.tailscale.com/a/dry-run-login\n\n' >&2
+    touch "$st/up"
+    ;;
+  debug) echo '{"RunSSH": true}' ;;
+  serve)
+    case "${2:-}" in
+      status) cat "$st/serve.json" 2>/dev/null || echo '{}' ;;
+      reset) rm -f "$st/serve.json" ;;
+    esac
+    ;;
+  funnel)
+    target="${!#}"
+    printf 'Funnel is not enabled on your tailnet.\nTo enable, visit:\n\n\thttps://login.tailscale.com/f/funnel?node=dry-run\n\n' >&2
+    jq -n --arg t "$target" --arg site "$name:443" \
+      '{TCP: {"443": {HTTPS: true}}, Web: {($site): {Handlers: {"/mcp": {Proxy: $t}}}}, AllowFunnel: {($site): true}}' >"$st/serve.json"
+    ;;
+  *) ;;
+esac

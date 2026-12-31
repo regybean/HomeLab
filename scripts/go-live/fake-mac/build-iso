@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Dry-run installer/build-iso.sh: same inputs, writes a stub ISO.
+set -euo pipefail
+case "${1:-build}" in
+  build)
+    : "${HUB_WIFI_SSID:?}" "${HUB_WIFI_PSK:?}" "${HUB_PASSWORD:?}"
+    [[ -r "${HUB_SSH_PUBKEY_FILE:?}" ]] || { echo "no pubkey" >&2; exit 1; }
+    echo "stub ISO for $HUB_WIFI_SSID" >"$GO_LIVE_ISO"
+    echo "ISO ready: $GO_LIVE_ISO"
+    ;;
+  serve)
+    echo "download: http://dry-run.invalid:8000/hub-autoinstall.iso   (Ctrl-C to stop)"
+    exec sleep 3600
+    ;;
+  clean)
+    rm -f "$GO_LIVE_ISO"
+    echo "deleted $GO_LIVE_ISO"
+    ;;
+esac

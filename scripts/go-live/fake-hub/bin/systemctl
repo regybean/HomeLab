@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Fake systemctl: unit state as files; `start homelab-deploy.service` runs the
+# real scripts/hub-deploy.sh the way the unit would; `reboot` asks init.sh.
+set -euo pipefail
+st=/fake/state/systemd
+mkdir -p "$st"
+quiet=false
+args=()
+for a in "$@"; do
+  case "$a" in
+    -q | --quiet) quiet=true ;;
+    *) args+=("$a") ;;
+  esac
+done
+cmd="${args[0]:-}"
+unit="${args[1]:-}"
+state_of() {
+  if [[ -f "$st/$unit.$1" ]]; then
+    $quiet || echo "$2"
+  else
+    $quiet || echo "$3"
+    exit 1
+  fi
+}
+case "$cmd" in
+  is-enabled) state_of enabled enabled disabled ;;
+  is-active) state_of active active inactive ;;
+  enable) touch "$st/$unit.enabled" ;;
+  start)
+    if [[ "$unit" == homelab-deploy.service ]]; then
+      creds="$(mktemp -d)"
+      cp /etc/homelab/bws-token "$creds/bws-token"
+      set -a
+      # shellcheck source=/dev/null
+      [[ ! -f /etc/homelab/deploy.env ]] || . /etc/homelab/deploy.env
+      set +a
+      CREDENTIALS_DIRECTORY="$creds" HOME=/root /opt/homelab/scripts/hub-deploy.sh
+      rm -rf "$creds"
+    else
+      touch "$st/$unit.active"
+    fi
+    ;;
+  reboot) touch /fake/state/reboot-request ;;
+  *) ;;
+esac

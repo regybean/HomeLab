@@ -45,9 +45,13 @@ smoke:
 smoke-ha:
     scripts/smoke-ha.sh
 
-# every tracked or untracked scripts/**/*.sh, tests/**/*.sh, installer/*.sh and the fake bws helpers; no-op when none
+# every tracked or untracked scripts/**/*.sh, tests/**/*.sh, installer/*.sh and the fake helpers; no-op when none
 shellcheck:
-    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' 'installer/*.sh' 'scripts/secrets/fake/*' | xargs -0 -r shellcheck
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' 'installer/*.sh' 'scripts/secrets/fake/*' 'scripts/go-live/fake-hub/bin/*' 'scripts/go-live/fake-mac/*' | xargs -0 -r shellcheck
+
+# go-live wizard end to end against podman stand-ins (fake Hub over SSH, fake bws/gh); ~2 min, local only
+go-live-dry-run:
+    scripts/go-live/dry-run.sh --check
 
 # every scripts/**/*.test.sh, e.g. the Dependabot automerge dry run
 script-test:

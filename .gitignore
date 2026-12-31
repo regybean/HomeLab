@@ -39,3 +39,6 @@ __pycache__/
 
 # installer kit: ISO and build files hold the Wi-Fi password
 /installer/build/
+
+# go-live wizard progress (secrets in it are 600 and removed at the end)
+/.go-live/

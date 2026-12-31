@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Fake bws on the Hub: `run -- CMD` injects the secrets the Mac seeded into its
+# fake Bitwarden (/fake/mac/bws-db.json, shared with the dry run's fake bws).
+set -euo pipefail
+case "${1:-}" in
+  --version) echo "bws 2.1.0" ;;
+  run)
+    shift
+    [[ "${1:-}" == -- ]] && shift
+    [[ "${BWS_ACCESS_TOKEN:-}" == "$(cat /fake/state/bws-token-expected)" ]] || { echo "fake bws: bad access token" >&2; exit 1; }
+    while IFS= read -r line; do
+      export "${line?}"
+    done < <(jq -r '.[] | "\(.key)=\(.value)"' /fake/mac/bws-db.json)
+    exec "$@"
+    ;;
+  *) echo "fake bws: unsupported: $*" >&2; exit 2 ;;
+esac

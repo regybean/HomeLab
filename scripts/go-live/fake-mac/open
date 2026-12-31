@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Dry-run browser: records the URL instead of opening it.
+echo "$*" >>"$GO_LIVE_DRY_DIR/open.log"

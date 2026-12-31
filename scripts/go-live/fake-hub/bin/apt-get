@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake apt-get: packages are "installed" by fake dpkg-query already.
+exit 0

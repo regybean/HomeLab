@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake uptime: `-s` is the fake boot time, which a fake reboot changes.
+cat /fake/state/boot-time

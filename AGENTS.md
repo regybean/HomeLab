@@ -2,6 +2,10 @@
 
 A bedroom/home office that runs itself from owned hardware, driven by voice from the phone, with everything exposed to Claude as tools. Public repo: never commit secrets (they live in Bitwarden Secrets Manager).
 
+## Go-live
+
+Wiped laptop to live Hub: `scripts/go-live.sh` from the Mac, repo root. Resumable wizard; it stops only for steps the human must do. Progress in `.go-live/` (gitignored); `--status`, `--redo ID`. After go-live, `.env.local` holds `GATEWAY_URL` and `GATEWAY_CC_TOKEN` for checks from the Mac.
+
 ## Navigation
 
 - `service/`: the **Service** (uv project, Python 3.13, FastMCP). Package `homelab/`, tests `tests/`, `Dockerfile`.
@@ -9,6 +13,7 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 - `ha/config/`: HA config bind-mounted into HA. Only YAML is tracked (`configuration.yaml`, `automations.yaml`, `scripts.yaml`, `packages/` one file per feature); runtime state, DB, logs and `backups/` are gitignored. Secrets via `!env_var`.
 - `mosquitto/`: broker config.
 - `scripts/`: Hub shell scripts (bash strict mode, shellcheck-clean). `scripts/ci/`: CI helpers; `*.test.sh` run by `just script-test`.
+- `scripts/go-live/`: the wizard's dry run: fake Hub image (`fake-hub/`, real hub scripts over SSH, fake apt/systemd/Docker/Tailscale) and fake Mac tools (`fake-mac/`: gh, browser, ISO builder, QR). Changing a stage: keep `just go-live-dry-run` green.
 - `scripts/secrets/`: `seed.sh` creates every `.env.example` key in Bitwarden Secrets Manager (`rotate KEY` replaces one); `qr.sh KEY` shows one as a terminal QR. bws/qrencode run in podman (`Containerfile`); tests use `fake/bws`.
 - `.env.example`: every secret key, one comment each. New secret: add it here, to `compose.yaml` (`${VAR:?}`), `scripts/smoke.sh` exports, and `scripts/secrets/seed.sh`.
 - `.github/`: CI (`workflows/ci.yml`: gate, history scan, GHCR publish on main, Dependabot automerge) and `dependabot.yml`.
@@ -22,6 +27,7 @@ A bedroom/home office that runs itself from owned hardware, driven by voice from
 - `just tidy`: ruff format + ruff check --fix. Mutates the tree.
 - `just gate`: read-only verify. Same command CI runs.
 - `just smoke`: compose stack over HTTP (Docker if present, else podman; `COMPOSE=` overrides). Not part of `gate`; CI runs it as its own job.
+- `just go-live-dry-run`: the go-live wizard end to end against podman stand-ins, then resume, no-op rerun and secret-leak checks. Local only.
 - `just smoke-ha`: real HA in compose, onboarded headlessly, behind the Gateway. Local only, because it pulls the HA image.
 - Single steps: `just lint`, `just typecheck`, `just test`, `just lock`, `just shellcheck`, `just script-test`, `just ci-config`, `just secrets`, `just audit`.
 - `just regen-goldens`: rewrite tool schema goldens after an intended schema change. Review the diff.

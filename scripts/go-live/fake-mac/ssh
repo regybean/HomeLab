@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Dry-run ssh: every host (hub.local, hub, the reserved IP) is the fake Hub container.
+exec /usr/bin/ssh -F "$GO_LIVE_DRY_DIR/ssh_config" "$@"

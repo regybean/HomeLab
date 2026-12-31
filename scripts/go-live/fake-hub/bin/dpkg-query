@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake dpkg-query: every package is installed.
+printf 'install ok installed'

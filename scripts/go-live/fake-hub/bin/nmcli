@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Fake NetworkManager CLI: one connected Wi-Fi device with a fixed MAC.
+case "$*" in
+  "-t -f DEVICE,TYPE device") printf 'wlp2s0:wifi\nenp0s25:ethernet\n' ;;
+  "-g GENERAL.HWADDR device show wlp2s0") echo 'AA\:BB\:CC\:00\:11\:22' ;;
+  "-t -f TYPE,STATE device") printf 'wifi:connected\nethernet:unavailable\n' ;;
+  *) ;;
+esac
+exit 0
