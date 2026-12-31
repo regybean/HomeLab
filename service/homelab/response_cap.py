@@ -1,18 +1,17 @@
-from collections.abc import Sequence
 from typing import Any
 
 import pydantic_core
 from fastmcp.exceptions import ToolError
-from fastmcp.server.middleware import CallNext, MiddlewareContext
-from fastmcp.server.middleware.response_limiting import ResponseLimitingMiddleware
-from fastmcp.tools.base import Tool, ToolResult
+from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
+from fastmcp.tools.base import ToolResult
 
 
-class ResponseCap(ResponseLimitingMiddleware):
-    """Refuses a reply over the cap. The stock middleware truncates to text and strips every output schema."""
+class ResponseCap(Middleware):
+    """Refuses a reply over `max_size` bytes. FastMCP's ResponseLimitingMiddleware truncates to text
+    and strips every output schema instead."""
 
-    async def on_list_tools(self, context: MiddlewareContext[Any], call_next: CallNext[Any, Sequence[Tool]]):
-        return await call_next(context)
+    def __init__(self, *, max_size: int):
+        self.max_size = max_size
 
     async def on_call_tool(self, context: MiddlewareContext[Any], call_next: CallNext[Any, Any]):
         result = await call_next(context)
