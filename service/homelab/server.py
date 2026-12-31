@@ -13,10 +13,10 @@ from homelab.health import add_health_route
 from homelab.response_cap import ResponseCap
 from homelab.settings import Settings
 
-type Domain = Callable[[Deps], FastMCP]
+type SubServerFactory = Callable[[Deps], FastMCP]
 
 # namespace -> sub-server factory; tool `ping` in `system` is exposed as `system_ping`.
-DOMAINS: Mapping[str, Domain] = {"system": system.build}
+DOMAINS: Mapping[str, SubServerFactory] = {"system": system.build}
 
 
 def _auth(settings: Settings):
@@ -44,7 +44,7 @@ async def _check_unique(mounted: Mapping[str, FastMCP]):
         raise ValueError(f"duplicate tool names across sub-servers: {', '.join(clashes)}")
 
 
-def build_server(deps: Deps, *, domains: Mapping[str, Domain] = DOMAINS):
+def build_server(deps: Deps, *, domains: Mapping[str, SubServerFactory] = DOMAINS):
     own = {namespace: build(deps) for namespace, build in domains.items()}
 
     async def own_names():
