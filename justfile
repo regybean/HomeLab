@@ -3,6 +3,8 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 svc := "service"
+# Python outside service/, relative to it; linted with its config (pyright: `include` in its pyproject)
+py_extra := "../installer ../scripts/go-live/fake-hub"
 
 default:
     @just --list
@@ -14,15 +16,15 @@ setup:
 
 # auto-fix: mutates the tree, run before `gate`
 tidy:
-    cd {{svc}} && uv run ruff format .
-    cd {{svc}} && uv run ruff check --fix .
+    cd {{svc}} && uv run ruff format . {{py_extra}}
+    cd {{svc}} && uv run ruff check --fix . {{py_extra}}
 
 # read-only verify
 gate: lint typecheck lock test shellcheck script-test ci-config secrets audit
 
 lint:
-    cd {{svc}} && uv run ruff check .
-    cd {{svc}} && uv run ruff format --check .
+    cd {{svc}} && uv run ruff check . {{py_extra}}
+    cd {{svc}} && uv run ruff format --check . {{py_extra}}
 
 typecheck:
     cd {{svc}} && uv run pyright

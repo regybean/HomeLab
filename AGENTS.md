@@ -45,7 +45,7 @@ Full steps, including the no-code HA script path: [docs/agents/adding-tools.md](
 
 ## What must pass
 
-`just gate` green before any commit you hand off: ruff check, ruff format check, pyright (basic), `uv lock --check`, pytest, shellcheck on `scripts/**/*.sh`, `scripts/**/*.test.sh`, schema check of Dependabot + workflows, gitleaks. pip-audit runs but never blocks.
+`just gate` green before any commit you hand off: ruff check, ruff format check, pyright (basic) on `service/`, `installer/*.py` and `scripts/go-live/fake-hub/*.py`, `uv lock --check`, pytest, shellcheck on `scripts/**/*.sh`, `scripts/**/*.test.sh`, schema check of Dependabot + workflows, gitleaks. pip-audit runs but never blocks.
 
 The pre-commit hook (lefthook) only formats, lint-fixes staged Python and scans staged changes for secrets. Commits tidy; the gate verifies.
 
