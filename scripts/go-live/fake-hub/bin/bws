@@ -8,9 +8,10 @@ case "${1:-}" in
     shift
     [[ "${1:-}" == -- ]] && shift
     [[ "${BWS_ACCESS_TOKEN:-}" == "$(cat /fake/state/bws-token-expected)" ]] || { echo "fake bws: bad access token" >&2; exit 1; }
+    entries="$(jq -r '.[] | "\(.key)=\(.value)"' /fake/mac/bws-db.json)"
     while IFS= read -r line; do
       export "${line?}"
-    done < <(jq -r '.[] | "\(.key)=\(.value)"' /fake/mac/bws-db.json)
+    done <<<"$entries"
     exec "$@"
     ;;
   *) echo "fake bws: unsupported: $*" >&2; exit 2 ;;
