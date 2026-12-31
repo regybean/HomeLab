@@ -27,7 +27,7 @@ jobs:
       # The uv pin lives in service/Dockerfile only (Dependabot bumps it there).
       - name: uv version from service/Dockerfile
         run: echo "UV_VERSION=$(sed -nE 's|^COPY --from=ghcr.io/astral-sh/uv:([0-9.]+) .*|\1|p' service/Dockerfile)" >>"$GITHUB_ENV"
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           cache-dependency-glob: service/uv.lock

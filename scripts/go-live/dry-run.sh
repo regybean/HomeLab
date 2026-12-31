@@ -52,7 +52,7 @@ port_of() { pm port "$cid" "$1/tcp" | head -n 1 | sed 's/.*://'; }
 ssh_port="$(port_of 22)"
 
 # The Hub clones the repo from here: the working tree as one commit on main.
-COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -C "$root" --exclude .git --exclude .claude \
+COPYFILE_DISABLE=1 tar --no-xattrs -C "$root" --exclude .git --exclude .claude \
   --exclude .venv --exclude .go-live --exclude installer/build -cf - . |
   pm exec -i "$cid" sh -c 'mkdir -p /srv/homelab && tar -xf - -C /srv/homelab'
 pm exec "$cid" sh -c 'cd /srv/homelab && git init -q -b main && git add -A &&
