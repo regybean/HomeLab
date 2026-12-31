@@ -1,6 +1,7 @@
 FROM python:3.13-slim
 
-# uv moves together: here, service/pyproject.toml required-version, .github/workflows/ci.yml.
+# The one uv pin: Dependabot (docker, /service) bumps it, CI reads it from here,
+# pyproject.toml required-version is only a floor.
 COPY --from=ghcr.io/astral-sh/uv:0.12.17 /uv /bin/uv
 
 WORKDIR /app

@@ -19,8 +19,8 @@ dev = [
 
 [tool.uv]
 package = false
-# uv moves together: here, service/Dockerfile, .github/workflows/ci.yml.
-required-version = "==0.12.17"
+# Floor only: the uv pin is service/Dockerfile (Dependabot bumps it; CI reads it from there).
+required-version = ">=0.12.17"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

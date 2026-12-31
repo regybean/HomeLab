@@ -16,6 +16,16 @@ updates:
       python:
         update-types: [minor, patch]
 
+  # service/Dockerfile: the uv image (the repo's one uv pin) and the python base image.
+  # Python stays on 3.13 (pyproject requires-python); only patch tags move.
+  - package-ecosystem: docker
+    directory: /service
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

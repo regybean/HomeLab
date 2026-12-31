@@ -1,5 +1,5 @@
 # Commits tidy, the gate verifies (`just gate`): ruff fixes what it can, never blocks.
-# uv runs at the version pinned by service/pyproject.toml `required-version`.
+# uv: any version at or above service/pyproject.toml `required-version`.
 pre-commit:
   jobs:
     - name: ruff-fix

@@ -53,4 +53,4 @@ The pre-commit hook (lefthook) only formats, lint-fixes staged Python and scans 
 
 ## Pins
 
-uv `0.12.17` moves together in `service/pyproject.toml` (`required-version`), `service/Dockerfile` and `.github/workflows/ci.yml`. ruff is pinned exactly in `service/pyproject.toml`.
+uv is pinned once, in `service/Dockerfile` (`ghcr.io/astral-sh/uv:X`): Dependabot bumps it, CI reads it from there, `service/pyproject.toml` `required-version` is only a floor. ruff is pinned exactly in `service/pyproject.toml`.

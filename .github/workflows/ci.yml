@@ -15,8 +15,6 @@ permissions:
   contents: read
 
 env:
-  # uv moves together: here, service/pyproject.toml required-version, service/Dockerfile.
-  UV_VERSION: "0.12.17"
   GITLEAKS_VERSION: "8.30.1"
   # Private package; the Hub pulls with a read:packages PAT.
   IMAGE: ghcr.io/regybean/homelab-service
@@ -26,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The uv pin lives in service/Dockerfile only (Dependabot bumps it there).
+      - name: uv version from service/Dockerfile
+        run: echo "UV_VERSION=$(sed -nE 's|^COPY --from=ghcr.io/astral-sh/uv:([0-9.]+) .*|\1|p' service/Dockerfile)" >>"$GITHUB_ENV"
       - uses: astral-sh/setup-uv@v10
         with:
           version: ${{ env.UV_VERSION }}
