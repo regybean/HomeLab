@@ -20,10 +20,14 @@ if grep -q '^Host hub$' "$config"; then
     exit 0
   fi
   tmp="$(mktemp)"
-  awk -v ip="$HUB_IP" '/^Host /{inblock = ($0 == "Host hub")} inblock && $1 == "HostName" {sub($2, ip)} {print}' "$config" >"$tmp"
+  if [[ -n "$current" ]]; then
+    awk -v ip="$HUB_IP" '/^Host /{inblock = ($0 == "Host hub")} inblock && $1 == "HostName" {sub($2, ip)} {print}' "$config" >"$tmp"
+  else
+    awk -v ip="$HUB_IP" '{print} $0 == "Host hub" {print "  HostName " ip}' "$config" >"$tmp"
+  fi
   cat "$tmp" >"$config"
   rm -f "$tmp"
-  echo "changed  ssh-alias (Host hub -> $HUB_IP in $config, was $current)"
+  echo "changed  ssh-alias (Host hub -> $HUB_IP in $config, was ${current:-unset})"
   exit 0
 fi
 

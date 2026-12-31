@@ -29,3 +29,12 @@ HOME="$home" HUB_IP=192.168.1.20 "$REPO_ROOT/scripts/mac-ssh-alias.sh" | grep -q
 [[ "$(ssh -G -F "$config" other 2>/dev/null | awk '$1 == "hostname" {print $2}')" == 10.0.0.1 ]] || { echo "FAIL: other host changed"; exit 1; }
 [[ "$(ssh -G -F "$config" later 2>/dev/null | awk '$1 == "hostname" {print $2}')" == 10.0.0.2 ]] || { echo "FAIL: later host changed"; exit 1; }
 echo "PASS: ssh alias moves to a new HUB_IP"
+
+# `Host hub` without HostName (hand-written block): the alias gains one, not a false "changed".
+printf 'Host hub\n  User someone\n\nHost other\n  HostName 10.0.0.1\n' >"$config"
+HOME="$home" "$REPO_ROOT/scripts/mac-ssh-alias.sh" >/dev/null
+HOME="$home" "$REPO_ROOT/scripts/mac-ssh-alias.sh" | grep -q '^ok' || { echo "FAIL: rerun after HostName add not a no-op"; cat "$config"; exit 1; }
+[[ "$(ssh -G -F "$config" hub 2>/dev/null | awk '$1 == "hostname" {print $2}')" == 192.168.1.10 ]] || { echo "FAIL: HostName not added to hub block"; cat "$config"; exit 1; }
+[[ "$(ssh -G -F "$config" hub 2>/dev/null | awk '$1 == "user" {print $2}')" == someone ]] || { echo "FAIL: hub user changed"; exit 1; }
+[[ "$(ssh -G -F "$config" other 2>/dev/null | awk '$1 == "hostname" {print $2}')" == 10.0.0.1 ]] || { echo "FAIL: other host changed"; exit 1; }
+echo "PASS: HostName added to a hub block that lacks one"
