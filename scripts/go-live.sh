@@ -522,10 +522,8 @@ stage_deploy() {
   hub_root "systemctl start homelab-deploy.service" || die "the deploy failed. On the Hub: journalctl -u homelab-deploy"
   wait_for 600 "all containers healthy" containers_healthy || die "containers not healthy. On the Hub: sudo docker ps"
   wait_for 600 "HA on the LAN ($(ha_url))" ha_up || die "HA doesn't answer at $(ha_url)"
-  hub_bws "docker compose run --rm --no-deps -T service python -m homelab.ha_setup backup-config --copies $HA_BACKUPS_KEPT" ||
-    die "couldn't set HA backup retention"
-  hub_bws "docker compose run --rm --no-deps -T service python -m homelab.ha_setup sync-scripts" ||
-    die "couldn't expose HA scripts"
+  # The deploy above already ran sync-scripts (scripts/hub-deploy.sh).
+  hub_bws "scripts/ha-setup.sh backup-config --copies $HA_BACKUPS_KEPT" || die "couldn't set HA backup retention"
   remember HA_TOKEN_RESULT "$(awk '$2 == "HA_TOKEN" {print $3}' "$STATE_DIR/seed.log")"
   rm -f "$SECRET_STORE/ghcr-token"
 }

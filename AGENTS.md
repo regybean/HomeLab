@@ -38,7 +38,7 @@ Wiped laptop to live Hub: `scripts/go-live.sh` from the Mac, repo root. Resumabl
 
 Full steps, including the no-code HA script path: [docs/agents/adding-tools.md](docs/agents/adding-tools.md).
 
-- HA script: add it to `ha/config/`. The Gateway proxies HA's `/api/mcp` unprefixed (`service/homelab/ha.py`), and the deploy runs `homelab.ha_setup sync-scripts`.
+- HA script: add it to `ha/config/`. The Gateway proxies HA's `/api/mcp` unprefixed (`service/homelab/ha.py`), and every deploy tick runs `homelab.ha_setup sync-scripts` (on the Hub: `bws run -- scripts/ha-setup.sh ARGS`).
 - Own module per domain in `service/homelab/`, exposing `build(deps) -> FastMCP` made with `domain(name)`. Register it in `DOMAINS` (`server.py`); its tools are exposed as `<namespace>_<tool>`.
 - Async function, typed args, Pydantic return, docstring = description, one preset from `annotations.py` (`READ` for read-only).
 - Caller-facing failures: raise a `DomainError` subclass. Anything else is masked.
