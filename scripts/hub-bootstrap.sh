@@ -25,10 +25,22 @@ fi
 
 "$REPO_ROOT/scripts/mac-ssh-alias.sh"
 
+# The Hub script, then the whole of it %q-quoted once for the remote login shell
+# (bash on the Hub): values are single words at both levels, never code.
+url="$(printf %q "$REPO_URL")"
+ref="$(printf %q "$REPO_REF")"
 setup_args=""
 if [[ $# -gt 0 ]]; then
   setup_args="$(printf ' %q' "$@")"
 fi
+script="
+  command -v git >/dev/null || { apt-get update -qq </dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git </dev/null >/dev/null; }
+  if [ ! -d /opt/homelab/.git ]; then git clone --quiet --branch $ref $url /opt/homelab; fi
+  git -C /opt/homelab fetch --quiet origin $ref
+  git -C /opt/homelab checkout --quiet $ref
+  git -C /opt/homelab merge --ff-only --quiet origin/$ref
+  exec /opt/homelab/scripts/hub-setup.sh$setup_args
+"
 
 # One SSH session with a TTY so sudo can prompt once; the token prompt in
 # hub-setup.sh reads from the same terminal. Piped: no TTY, sudo reads stdin
@@ -41,11 +53,4 @@ if [[ ! -t 0 ]]; then
 fi
 
 # shellcheck disable=SC2029 # built here on purpose
-ssh "${ssh_tty[@]}" "$host" "$sudo_cmd bash -euo pipefail -c '
-  command -v git >/dev/null || { apt-get update -qq </dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git </dev/null >/dev/null; }
-  if [ ! -d /opt/homelab/.git ]; then git clone --quiet --branch $REPO_REF $REPO_URL /opt/homelab; fi
-  git -C /opt/homelab fetch --quiet origin $REPO_REF
-  git -C /opt/homelab checkout --quiet $REPO_REF
-  git -C /opt/homelab merge --ff-only --quiet origin/$REPO_REF
-  exec /opt/homelab/scripts/hub-setup.sh$setup_args
-'"
+ssh "${ssh_tty[@]}" "$host" "$sudo_cmd bash -euo pipefail -c $(printf %q "$script")"
