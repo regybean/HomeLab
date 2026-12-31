@@ -3,53 +3,25 @@
 # Real HA in compose, onboarded headlessly (homelab.ha_setup), proxied by the Gateway. Checks:
 # HA tools listed over HTTP with the cc token, a script added to scripts.yaml shows up after
 # `ha_setup sync-scripts`, and own tools keep working while HA restarts.
-# Not in CI: pulls the ~2.6GB HA image. Uses `docker compose` if present, else `podman compose`.
+# Not in CI: pulls the ~2.6GB HA image. Compose command and helpers: scripts/smoke-lib.sh.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-if [[ -z "${COMPOSE:-}" ]]; then
-  if command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
-    COMPOSE="docker compose"
-  else
-    COMPOSE="podman compose"
-  fi
-fi
-read -ra COMPOSE_CMD <<<"$COMPOSE"
-
-URL="http://127.0.0.1:8000"
-GATEWAY_APP_TOKEN="$(openssl rand -hex 32)"
-GATEWAY_CC_TOKEN="$(openssl rand -hex 32)"
+# shellcheck source=scripts/smoke-lib.sh
+. scripts/smoke-lib.sh
 HA_TOKEN="placeholder-until-onboarded"
 HA_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 mkdir -p "$HOME/.cache"
 HA_CONFIG_DIR="$(mktemp -d "$HOME/.cache/homelab-smoke-ha.XXXXXX")"
-export GATEWAY_APP_TOKEN GATEWAY_CC_TOKEN HA_TOKEN HA_ADMIN_PASSWORD HA_CONFIG_DIR
+export HA_TOKEN HA_ADMIN_PASSWORD HA_CONFIG_DIR
 cp ha/config/*.yaml "$HA_CONFIG_DIR/"
 cp -R ha/config/packages "$HA_CONFIG_DIR/"
 
-compose() {
-  "${COMPOSE_CMD[@]}" -p homelab-smoke-ha -f compose.yaml -f compose.smoke.yaml -f compose.smoke-ha.yaml "$@"
-}
-
-pass() { echo "ok   $*"; }
-fail() {
-  echo "FAIL $*" >&2
-  exit 1
-}
-
-cleanup() {
-  local status=$?
-  HA_TOKEN="${HA_TOKEN:-unset}" # compose refuses to run, even `down`, without it
-  if ((status != 0)); then
-    compose logs --no-color --tail 100 service homeassistant >&2 || true
-  fi
-  compose down --volumes --remove-orphans >/dev/null 2>&1 || true
-  rm -rf "$HA_CONFIG_DIR" 2>/dev/null || echo "note: could not remove $HA_CONFIG_DIR" >&2
-  exit "$status"
-}
-trap cleanup EXIT
+smoke_init homelab-smoke-ha "service homeassistant" compose.yaml compose.smoke.yaml compose.smoke-ha.yaml
+# shellcheck disable=SC2329 # run by the EXIT trap (smoke-lib.sh)
+smoke_teardown() { rm -rf "$HA_CONFIG_DIR" 2>/dev/null || echo "note: could not remove $HA_CONFIG_DIR" >&2; }
 
 # POST one stateless JSON-RPC call to /mcp with the cc token; prints the body.
 rpc() {

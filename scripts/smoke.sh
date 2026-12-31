@@ -1,47 +1,17 @@
 #!/usr/bin/env bash
 # Usage: scripts/smoke.sh  (via `just smoke`)
 # Brings up Mosquitto + the Service (built from this checkout, HA left out) and checks the
-# Gateway over HTTP. Uses `docker compose` when Docker is present, else `podman compose`;
-# override with COMPOSE="podman compose".
+# Gateway over HTTP. Compose command and helpers: scripts/smoke-lib.sh.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-if [[ -z "${COMPOSE:-}" ]]; then
-  if command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
-    COMPOSE="docker compose"
-  else
-    COMPOSE="podman compose"
-  fi
-fi
-read -ra COMPOSE_CMD <<<"$COMPOSE"
-
-URL="http://127.0.0.1:8000"
-GATEWAY_APP_TOKEN="$(openssl rand -hex 32)"
-GATEWAY_CC_TOKEN="$(openssl rand -hex 32)"
+# shellcheck source=scripts/smoke-lib.sh
+. scripts/smoke-lib.sh
 HA_TOKEN="$(openssl rand -hex 32)" # HA is absent here; scripts/smoke-ha.sh uses a real one
-export GATEWAY_APP_TOKEN GATEWAY_CC_TOKEN HA_TOKEN
-
-compose() {
-  "${COMPOSE_CMD[@]}" -p homelab-smoke -f compose.yaml -f compose.smoke.yaml "$@"
-}
-
-pass() { echo "ok   $*"; }
-fail() {
-  echo "FAIL $*" >&2
-  exit 1
-}
-
-cleanup() {
-  local status=$?
-  if ((status != 0)); then
-    compose logs --no-color service mosquitto >&2 || true
-  fi
-  compose down --volumes --remove-orphans >/dev/null 2>&1 || true
-  exit "$status"
-}
-trap cleanup EXIT
+export HA_TOKEN
+smoke_init homelab-smoke "service mosquitto" compose.yaml compose.smoke.yaml
 
 # POST one stateless JSON-RPC call to /mcp; prints the HTTP status then the body.
 mcp() {
