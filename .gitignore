@@ -23,3 +23,22 @@ npm-debug.log*
 .claude/worktrees/
 .scratch/
 /logs/
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# HA: only YAML is tracked; .storage, DB, logs, backups stay on the Hub
+/ha/config/*
+!/ha/config/configuration.yaml
+!/ha/config/automations.yaml
+!/ha/config/scripts.yaml
+!/ha/config/packages/
+
+# installer kit: ISO and build files hold the Wi-Fi password
+/installer/build/
+
+# go-live wizard progress (secrets in it are 600 and removed at the end)
+/.go-live/

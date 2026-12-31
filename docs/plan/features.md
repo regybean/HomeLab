@@ -88,7 +88,7 @@ Grilled on 2026-12-30. Terms: see `GLOSSARY.md` (Hub, Service, Gateway). Decisio
     - typed Pydantic tools with `ToolAnnotations` presets
     - `mask_error_details`, `on_duplicate="error"`
     - CallLog middleware: one JSON line per call to stdout, including `client_id` from the access token
-    - in-process `Client(server)` tests with fakes, `test_mode` in conftest, schema goldens with contributr's golden-diff helper
+    - in-process `Client(server)` tests, `test_mode` in conftest (no fake services: real HA in `smoke-ha`)
     - Skip Entra OAuth and Redis.
   - Sub-servers are added when their feature lands, not stubbed. The skeleton has one `system` sub-server (`ping`) plus the HA proxy (F0.4). Own sub-servers are prefixed by domain (`reminders_add`); proxied HA tools stay unprefixed; collisions fail at startup.
   - Config: pydantic-settings `Settings` with `SecretStr` tokens; a missing token fails at startup (no defaults).
@@ -112,7 +112,7 @@ Grilled on 2026-12-30. Terms: see `GLOSSARY.md` (Hub, Service, Gateway). Decisio
 - **Context:**
   - The Gateway proxies HA's full `/api/mcp` (admin, ADR 0001) with `create_proxy` + `ProxyClient(StreamableHttpTransport(url, headers={"Authorization": "Bearer ..."}))` and `cache_ttl=0`, so a new HA script shows up on the next tool list.
   - Auth: try an HA long-lived token first (HA's docs only mention OAuth; one curl settles it). If rejected, use FastMCP's built-in client OAuth with a file token store. Least custom code either way.
-  - New actions are either an HA script (no code) or a Python tool in a domain sub-server with a test and a schema golden.
+  - New actions are either an HA script (no code) or a Python tool in a domain sub-server with a test.
   - Claude Code runs on the Mac and reaches the Gateway through the public Funnel URL with the `cc` token (ADR 0002). Claude Code on the Hub arrives only with F3.5.
   - The Claude app's single connector is the whole system.
   - The add-a-tool steps live in `docs/agents/adding-tools.md`, linked from `AGENTS.md`.

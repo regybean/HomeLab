@@ -1,0 +1,12 @@
+[Unit]
+Description=HomeLab deploy: git pull, then compose pull and up under bws run
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+EnvironmentFile=-/etc/homelab/deploy.env
+LoadCredential=bws-token:/etc/homelab/bws-token
+ExecStart=/opt/homelab/scripts/hub-deploy.sh

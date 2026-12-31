@@ -1,0 +1,35 @@
+# Dependabot (not Renovate: no app install). Automerge on green lives in ci.yml `automerge`,
+# which skips HA image bumps (scripts/ci/automerge-allowed.sh). Keep HA out of any group so its
+# bump is always its own PR.
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: uv
+    directory: /service
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        update-types: [minor, patch]
+
+  # service/Dockerfile: the uv image (the repo's one uv pin) and the python base image.
+  # Python stays on 3.13 (pyproject requires-python); only patch tags move.
+  - package-ecosystem: docker
+    directory: /service
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

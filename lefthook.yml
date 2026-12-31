@@ -1,0 +1,16 @@
+# Commits tidy, the gate verifies (`just gate`): ruff fixes what it can, never blocks.
+# uv: any version at or above service/pyproject.toml `required-version`.
+pre-commit:
+  jobs:
+    - name: ruff-fix
+      root: service/
+      glob: "*.py"
+      run: uv run ruff check --fix --exit-zero --quiet {staged_files}
+      stage_fixed: true
+    - name: ruff-format
+      root: service/
+      glob: "*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    - name: gitleaks
+      run: gitleaks git --pre-commit --staged --no-banner --redact .
