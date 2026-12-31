@@ -26,7 +26,7 @@ from itertools import count
 
 from websockets.sync.client import connect
 
-DEFAULT_URL = "http://host.docker.internal:8123"
+from homelab.settings import DEFAULT_HA_URL
 
 
 class HA:
@@ -173,7 +173,7 @@ def _env(name: str):
 
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(prog="python -m homelab.ha_setup")
-    parser.add_argument("--url", default=os.environ.get("GATEWAY_HA_URL", DEFAULT_URL))
+    parser.add_argument("--url", default=os.environ.get("GATEWAY_HA_URL", DEFAULT_HA_URL))
     commands = parser.add_subparsers(dest="command", required=True)
     onboard_cmd = commands.add_parser("onboard")
     onboard_cmd.add_argument("--username", default="admin")
