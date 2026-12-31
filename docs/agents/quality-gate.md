@@ -17,7 +17,7 @@ The gate never fixes, so run `tidy` first. `audit` (pip-audit) reports but never
 
 ## CI
 
-`.github/workflows/ci.yml` runs `just gate` on PRs and pushes to `main`, plus a full-history gitleaks job. In-progress runs are cancelled except on `main`.
+`.github/workflows/ci.yml` runs `just gate` on PRs and pushes to `main`, plus a full-history gitleaks job, `just smoke` and `just hub-bootstrap-test` (rootful podman). In-progress runs are cancelled except on `main`.
 
 On `main` (push or dispatch), `publish` builds the amd64 image and pushes `ghcr.io/regybean/homelab-service:main` and `:<sha>` (private package). PRs never push.
 

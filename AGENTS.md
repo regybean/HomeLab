@@ -28,6 +28,7 @@ Wiped laptop to live Hub: `scripts/go-live.sh` from the Mac, repo root. Resumabl
 - `just gate`: read-only verify. Same command CI runs.
 - `just smoke`: compose stack over HTTP (Docker if present, else podman; `COMPOSE=` overrides). Not part of `gate`; CI runs it as its own job.
 - `just go-live-dry-run`: the go-live wizard end to end against podman stand-ins, then resume, no-op rerun and secret-leak checks. Local only.
+- `just hub-bootstrap-test`: `scripts/hub-setup.sh` twice in an Ubuntu systemd container (podman; `PODMAN=` overrides), second run must change nothing. Several minutes; CI runs it as its own job.
 - `just smoke-ha`: real HA in compose, onboarded headlessly, behind the Gateway. Local only, because it pulls the HA image.
 - Single steps: `just lint`, `just typecheck`, `just test`, `just lock`, `just shellcheck`, `just script-test`, `just ci-config`, `just secrets`, `just audit`.
 - `just regen-goldens`: rewrite tool schema goldens after an intended schema change. Review the diff.
@@ -45,7 +46,7 @@ Full steps, including the no-code HA script path: [docs/agents/adding-tools.md](
 
 ## What must pass
 
-`just gate` green before any commit you hand off: ruff check, ruff format check, pyright (basic) on `service/`, `installer/*.py` and `scripts/go-live/fake-hub/*.py`, `uv lock --check`, pytest, shellcheck on `scripts/**/*.sh`, `scripts/**/*.test.sh`, schema check of Dependabot + workflows, gitleaks. pip-audit runs but never blocks.
+`just gate` green before any commit you hand off: ruff check, ruff format check, pyright (basic) on `service/`, `installer/*.py` and `scripts/go-live/fake-hub/*.py`, `uv lock --check`, pytest, shellcheck on `scripts/**/*.sh`, `scripts/**/*.test.sh` and `tests/**/*-test.sh`, schema check of Dependabot + workflows, gitleaks. pip-audit runs but never blocks.
 
 The pre-commit hook (lefthook) only formats, lint-fixes staged Python and scans staged changes for secrets. Commits tidy; the gate verifies.
 

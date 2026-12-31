@@ -55,9 +55,13 @@ shellcheck:
 go-live-dry-run:
     scripts/go-live/dry-run.sh --check
 
-# every scripts/**/*.test.sh, e.g. the Dependabot automerge dry run
+# every scripts/**/*.test.sh and fast tests/**/*-test.sh, e.g. the Dependabot automerge dry run
 script-test:
-    git ls-files -z --cached --others --exclude-standard 'scripts/*.test.sh' | xargs -0 -r -n1 bash
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.test.sh' 'tests/*-test.sh' | xargs -0 -r -n1 bash
+
+# hub-setup.sh twice in an Ubuntu systemd container (real apt, Docker, Tailscale); several min, CI runs it too
+hub-bootstrap-test:
+    tests/hub-bootstrap/run.sh
 
 # schema-check Dependabot config and workflows
 ci-config:

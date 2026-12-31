@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs scripts/hub-setup.sh twice in a fresh Ubuntu systemd container (podman)
-# and checks the second run changes nothing.
+# and checks the second run changes nothing. PODMAN overrides the command (CI: "sudo podman").
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -9,6 +9,7 @@ FLAGS=(--skip-hardware --skip-browser --skip-secrets)
 TOKEN="test-bws-token-$RANDOM$RANDOM-do-not-leak"
 LOG_DIR="$(mktemp -d)"
 failures=0
+read -ra podman <<<"${PODMAN:-podman}"
 
 fail() {
   echo "FAIL: $*"
@@ -19,12 +20,12 @@ pass() {
   echo "PASS: $*"
 }
 
-podman build -q -t "$IMAGE" "$REPO_ROOT/tests/hub-bootstrap" >/dev/null
-cid="$(podman run -d --privileged --systemd=always "$IMAGE")"
-trap 'podman rm -f "$cid" >/dev/null' EXIT
+"${podman[@]}" build -q -t "$IMAGE" "$REPO_ROOT/tests/hub-bootstrap" >/dev/null
+cid="$("${podman[@]}" run -d --privileged --systemd=always "$IMAGE")"
+trap '"${podman[@]}" rm -f "$cid" >/dev/null' EXIT
 
 in_hub() {
-  podman exec -i "$cid" "$@"
+  "${podman[@]}" exec -i "$cid" "$@"
 }
 
 until [[ "$(in_hub systemctl is-system-running --wait 2>/dev/null || true)" =~ running|degraded ]]; do
