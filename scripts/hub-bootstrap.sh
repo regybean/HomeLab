@@ -5,6 +5,10 @@
 #   3. runs scripts/hub-setup.sh there as root; it prompts for the
 #      secrets-manager token on the first run (read from stdin, never argv)
 #
+# Interactive (stdin a terminal): sudo and hub-setup.sh prompt on the terminal.
+# Piped (the go-live wizard): line 1 of stdin is the sudo password, the rest
+# goes to hub-setup.sh (the token, when it asks).
+#
 # Usage: scripts/hub-bootstrap.sh [--host regan@hub.local] [hub-setup.sh options]
 # Before the router reservation exists use --host regan@hub.local; after, the default `hub`.
 set -euo pipefail
@@ -27,9 +31,18 @@ if [[ $# -gt 0 ]]; then
 fi
 
 # One SSH session with a TTY so sudo can prompt once; the token prompt in
-# hub-setup.sh reads from the same terminal.
-ssh -t "$host" "sudo bash -euo pipefail -c '
-  command -v git >/dev/null || { apt-get update -qq && apt-get install -y -qq git >/dev/null; }
+# hub-setup.sh reads from the same terminal. Piped: no TTY, sudo reads stdin
+# (-k so a cached sudo login can't leave the password for hub-setup.sh).
+ssh_tty=(-t)
+sudo_cmd=sudo
+if [[ ! -t 0 ]]; then
+  ssh_tty=(-T)
+  sudo_cmd="sudo -k -S -p ''"
+fi
+
+# shellcheck disable=SC2029 # built here on purpose
+ssh "${ssh_tty[@]}" "$host" "$sudo_cmd bash -euo pipefail -c '
+  command -v git >/dev/null || { apt-get update -qq </dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git </dev/null >/dev/null; }
   if [ ! -d /opt/homelab/.git ]; then git clone --quiet --branch $REPO_REF $REPO_URL /opt/homelab; fi
   git -C /opt/homelab fetch --quiet origin $REPO_REF
   git -C /opt/homelab checkout --quiet $REPO_REF

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Mac side: adds an `ssh hub` alias to ~/.ssh/config if missing.
+# Mac side: adds an `ssh hub` alias to ~/.ssh/config if missing, or points it at
+# HUB_IP when the router reservation picked another address.
 set -euo pipefail
 
 HUB_IP="${HUB_IP:-192.168.1.10}"
@@ -12,7 +13,17 @@ touch "$config"
 chmod 600 "$config"
 
 if grep -q '^Host hub$' "$config"; then
-  echo "ok       ssh-alias (Host hub already in $config)"
+  # HostName inside the `Host hub` block only.
+  current="$(awk '/^Host /{inblock = ($0 == "Host hub")} inblock && $1 == "HostName" {print $2}' "$config")"
+  if [[ "$current" == "$HUB_IP" ]]; then
+    echo "ok       ssh-alias (Host hub -> $HUB_IP already in $config)"
+    exit 0
+  fi
+  tmp="$(mktemp)"
+  awk -v ip="$HUB_IP" '/^Host /{inblock = ($0 == "Host hub")} inblock && $1 == "HostName" {sub($2, ip)} {print}' "$config" >"$tmp"
+  cat "$tmp" >"$config"
+  rm -f "$tmp"
+  echo "changed  ssh-alias (Host hub -> $HUB_IP in $config, was $current)"
   exit 0
 fi
 

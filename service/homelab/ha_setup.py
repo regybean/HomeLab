@@ -2,11 +2,14 @@
 
     python -m homelab.ha_setup onboard [--password-stdin]  # else env HA_ADMIN_PASSWORD; prints a token
     python -m homelab.ha_setup sync-scripts   # env GATEWAY_HA_TOKEN; reload scripts.yaml, expose every script
+    python -m homelab.ha_setup backup-config [--copies N]  # env GATEWAY_HA_TOKEN; local backups, keep N
 
 `onboard` creates the admin user on a fresh HA (or logs in as it on a set-up one), finishes onboarding,
 adds the MCP Server integration once, and prints a new long-lived token (Bitwarden key HA_TOKEN; the Service reads it as GATEWAY_HA_TOKEN).
 `sync-scripts` is what makes a new HA script a Gateway tool: HA lists a script as its own MCP tool
 only once it is exposed to Assist, and scripts are not exposed by default.
+`backup-config` points HA's automatic backups at the local agent (ha/config/backups) and keeps the newest N;
+the nightly automation in automations.yaml creates them, so HA's own schedule stays off.
 """
 
 import argparse
@@ -147,6 +150,21 @@ def sync_scripts(ha: HA, token: str):
     return scripts
 
 
+def backup_config(ha: HA, token: str, copies: int):
+    ha.wait_until_up(seconds=300)
+    with ha.websocket(token) as call:
+        call(
+            {
+                "type": "backup/config/update",
+                "automatic_backups_configured": True,
+                "create_backup": {"agent_ids": ["backup.local"], "include_database": True},
+                "retention": {"copies": copies, "days": None},
+                "schedule": {"recurrence": "never"},
+            }
+        )
+        return call({"type": "backup/config/info"})["config"]
+
+
 def _env(name: str):
     if not (value := os.environ.get(name)):
         sys.exit(f"ha_setup: set {name}")
@@ -161,12 +179,17 @@ def main(argv: list[str] | None = None):
     onboard_cmd.add_argument("--username", default="admin")
     onboard_cmd.add_argument("--password-stdin", action="store_true", help="read the admin password from stdin")
     commands.add_parser("sync-scripts")
+    backup_cmd = commands.add_parser("backup-config")
+    backup_cmd.add_argument("--copies", type=int, default=7, help="local automatic backups to keep")
     args = parser.parse_args(argv)
 
     ha = HA(args.url)
     if args.command == "onboard":
         password = sys.stdin.read().strip() if args.password_stdin else _env("HA_ADMIN_PASSWORD")
         print(onboard(ha, args.username, password))
+    elif args.command == "backup-config":
+        config = backup_config(ha, _env("GATEWAY_HA_TOKEN"), args.copies)
+        print(f"backups: agents {config['create_backup']['agent_ids']}, keep {config['retention']['copies']}")
     else:
         for entity_id in sync_scripts(ha, _env("GATEWAY_HA_TOKEN")):
             print(f"exposed {entity_id}", file=sys.stderr)

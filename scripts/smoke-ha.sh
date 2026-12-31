@@ -89,6 +89,13 @@ tools="$(list_tools)"
 [[ "$tools" == *'"name":"script__smoke_hello"'* ]] || fail "new script not listed: $tools"
 pass "new HA script listed after sync-scripts"
 
+# Backup retention, as the go-live wizard sets it; idempotent.
+for _ in 1 2; do
+  out="$(ha_setup service python -m homelab.ha_setup backup-config --copies 7)"
+done
+[[ "$out" == "backups: agents ['backup.local'], keep 7" ]] || fail "backup-config: $out"
+pass "HA keeps 7 local automatic backups"
+
 # 3. HA down: own tools work, only proxied calls fail.
 compose stop homeassistant
 res="$(call_tool system_ping)"

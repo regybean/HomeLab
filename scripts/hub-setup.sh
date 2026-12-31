@@ -22,6 +22,7 @@ bws_server_url=""
 skip_hardware=false
 skip_browser=false
 skip_secrets=false
+skip_token=false
 
 usage() {
   cat <<EOF
@@ -30,6 +31,8 @@ Usage: sudo $0 [options] [< token]
   --skip-hardware          skip Wi-Fi and lid steps (no real laptop)
   --skip-browser           skip tailscale login and Funnel (need a browser click)
   --skip-secrets           skip GHCR login (needs a real secrets-manager token)
+  --skip-token             before the secrets manager exists: skip the token, GHCR login
+                           and deploy timer (the go-live wizard reruns without it)
   --service-port PORT      local Service port Funnel proxies /mcp to (default $service_port)
   --bws-server-url URL     Bitwarden server, e.g. https://vault.bitwarden.eu (default: bws default)
 EOF
@@ -40,6 +43,7 @@ while [[ $# -gt 0 ]]; do
     --skip-hardware) skip_hardware=true ;;
     --skip-browser) skip_browser=true ;;
     --skip-secrets) skip_secrets=true ;;
+    --skip-token) skip_token=true ;;
     --service-port) service_port="$2"; shift ;;
     --bws-server-url) bws_server_url="$2"; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -87,8 +91,9 @@ apt_install() {
     dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed' || missing+=("$pkg")
   done
   [[ ${#missing[@]} -eq 0 ]] && return 0
-  apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${missing[@]}" >/dev/null
+  # stdin may still hold the secrets-manager token for step_token.
+  apt-get update -qq </dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${missing[@]}" </dev/null >/dev/null
   step_changed=true
 }
 
@@ -125,6 +130,10 @@ step_base_packages() {
 }
 
 step_token() {
+  if [[ "$skip_token" == true ]]; then
+    report skipped bws-token "--skip-token"
+    return
+  fi
   begin
   install -d -m 700 -o root -g root "$CONFIG_DIR"
   if [[ ! -s "$TOKEN_FILE" ]]; then
@@ -251,8 +260,8 @@ step_bws() {
 }
 
 step_ghcr_login() {
-  if [[ "$skip_secrets" == true ]]; then
-    report skipped ghcr-login "--skip-secrets"
+  if [[ "$skip_secrets" == true || "$skip_token" == true ]]; then
+    report skipped ghcr-login "--skip-secrets/--skip-token"
     return
   fi
   begin
@@ -276,6 +285,10 @@ step_ghcr_login() {
 }
 
 step_deploy_timer() {
+  if [[ "$skip_token" == true ]]; then
+    report skipped deploy-timer "--skip-token"
+    return
+  fi
   begin
   local unit
   for unit in homelab-deploy.service homelab-deploy.timer; do
