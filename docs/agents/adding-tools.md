@@ -7,14 +7,14 @@ There are two ways to add a tool to the Gateway. Use an HA script when HA can al
 The Gateway proxies HA's full `/api/mcp` (ADR 0001) without caching, so HA's tools appear unprefixed under their HA names, for example `intent__HassTurnOn` or `script__desk_on`.
 
 1. Add the script to `ha/config/scripts.yaml`, or to `ha/config/packages/<feature>.yaml` if it belongs to a feature. Give it an `alias` and a `description`, because the description becomes the tool's description. Declare `fields` for arguments.
-2. Commit and push. When the Hub's deploy timer sees `ha/config` change, it runs `python -m homelab.ha_setup sync-scripts`. That command reloads scripts and exposes every script to Assist. HA lists a script as its own MCP tool only after it is exposed, and scripts aren't exposed by default.
+2. Commit and push. Every Hub deploy tick (5 min) runs `python -m homelab.ha_setup sync-scripts`, so scripts made in the HA UI become tools too. That command reloads scripts and exposes every script to Assist. HA lists a script as its own MCP tool only after it is exposed, and scripts aren't exposed by default.
 3. The tool shows up as `script__<id>` on the next tool list. You don't need to rebuild or restart the Service.
 
 Until a script is exposed, Claude can still run it through `homeassistant__call_action`, and `script__list_scripts` lists it.
 
 Testing:
 - Locally, `just smoke-ha` runs the same flow end to end against real HA in podman.
-- On the Hub, run `bws run -- docker compose run --rm --no-deps -T service python -m homelab.ha_setup sync-scripts` by hand if a deploy failed partway.
+- On the Hub, a failed deploy tick retries sync-scripts on the next one.
 
 Proxied names must not clash with the Gateway's own tools (`<domain>_<tool>`). The Service checks for clashes at startup and refuses to start if it finds one. If HA is down at startup, the check covers only the own tools.
 

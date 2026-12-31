@@ -171,10 +171,17 @@ grep -qx "GATEWAY_CC_TOKEN=$cc" "$dry/env.local" && [[ "$(stat -f '%Lp' "$dry/en
   pass "cc token in .env.local (600) for Claude Code" || fail ".env.local missing the cc token"
 [[ ! -e "$dry/state/secrets" ]] && pass "secrets removed from the state dir" || fail "state secrets left behind"
 
+echo "--- a deploy tick with no new commit still exposes HA scripts (made in the HA UI)"
+syncs() { pm exec "$cid" grep -c 'sync-scripts' /fake/state/docker/compose.log || true; }
+syncs_before="$(syncs)"
+pm exec "$cid" systemctl start homelab-deploy.service >"$dry/deploy-tick.log" 2>&1 || fail "deploy tick exited non-zero"
+[[ "$(syncs)" -eq $((syncs_before + 1)) ]] && pass "deploy tick ran sync-scripts" || fail "deploy tick skipped sync-scripts"
+
 echo "--- GHCR token rotated in the secrets manager: the next hub-setup logs in again"
 ghcr_rotated="ghp_rot$(rand)"
-jq --arg v "$ghcr_rotated" 'map(if .key == "GHCR_READ_TOKEN" then .value = $v else . end)' "$FAKE_BWS_DB" >"$dry/db.tmp" &&
-  mv "$dry/db.tmp" "$FAKE_BWS_DB"
+jq --arg v "$ghcr_rotated" 'map(if .key == "GHCR_READ_TOKEN" then .value = $v else . end)' "$FAKE_BWS_DB" >"$dry/db.tmp"
+# Same inode: the fake Hub sees this dir through a bind mount, where a rename can briefly vanish.
+cat "$dry/db.tmp" >"$FAKE_BWS_DB"
 hub_setup() { pm exec "$cid" /opt/homelab/scripts/hub-setup.sh --skip-hardware --skip-browser </dev/null; }
 hub_setup >"$dry/rotate-1.log" 2>&1 || fail "hub-setup after rotation exited non-zero"
 hub_setup >"$dry/rotate-2.log" 2>&1 || fail "hub-setup rerun exited non-zero"
@@ -187,7 +194,7 @@ pm logs "$cid" >"$dry/hub-container.log" 2>&1 || true
 leaks=0
 while IFS= read -r value; do
   [[ -n "$value" ]] || continue
-  for log in run-a.log run-b.log run-c.log rotate-1.log rotate-2.log state/state.env state/summary.md gh.log open.log runner-argv hub-container.log; do
+  for log in run-a.log run-b.log run-c.log deploy-tick.log rotate-1.log rotate-2.log state/state.env state/summary.md gh.log open.log runner-argv hub-container.log; do
     if grep -qF -- "$value" "$dry/$log" 2>/dev/null; then
       fail "a secret appears in $log"
       leaks=$((leaks + 1))
