@@ -43,6 +43,10 @@ regen-goldens:
 smoke:
     scripts/smoke.sh
 
+# deploy now instead of waiting for the Hub's 5 min timer: pull, compose up, sync HA scripts; sudo prompts
+deploy:
+    ssh -t hub 'sudo systemctl start homelab-deploy.service || { sudo journalctl -u homelab-deploy --no-pager -n 30; exit 1; }'
+
 # real HA behind the Gateway (onboarding, new script -> tool, HA restart); local only, pulls HA
 smoke-ha:
     scripts/smoke-ha.sh

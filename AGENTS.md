@@ -26,6 +26,7 @@ Wiped laptop to live Hub: `scripts/go-live.sh` from the Mac, repo root. Resumabl
 - `just setup`: `uv sync` + `lefthook install` (runs on Claude Code session start).
 - `just tidy`: ruff format + ruff check --fix. Mutates the tree.
 - `just gate`: read-only verify. Same command CI runs.
+- `just deploy`: run the Hub's deploy now over `ssh hub` (sudo prompts) instead of waiting for its 5 min timer: `git pull`, compose pull + up, HA `sync-scripts`. Push first; the Hub pulls `main`.
 - `just smoke`: compose stack over HTTP (Docker if present, else podman; `COMPOSE=` overrides). Not part of `gate`; CI runs it as its own job.
 - `just go-live-dry-run`: the go-live wizard end to end against podman stand-ins, then resume, no-op rerun and secret-leak checks. Local only.
 - `just hub-bootstrap-test`: `scripts/hub-setup.sh` twice in an Ubuntu systemd container (podman; `PODMAN=` overrides), second run must change nothing. Several minutes; CI runs it as its own job.
