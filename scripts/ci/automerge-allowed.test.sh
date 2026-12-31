@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dry run of the Dependabot automerge rule: HA image bumps wait for a manual merge.
+# The Dependabot automerge rule: HA image bumps wait for a manual merge.
 set -euo pipefail
 
 script="$(dirname "$0")/automerge-allowed.sh"

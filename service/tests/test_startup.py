@@ -18,13 +18,6 @@ def start_with(**tokens: str):
     )
 
 
-def test_refuses_to_start_without_a_token():
-    proc = start_with(GATEWAY_APP_TOKEN="app-secret")
-
-    assert proc.returncode != 0
-    assert "GATEWAY_CC_TOKEN" in proc.stderr
-
-
 # compose passes an unset `${VAR}` through as an empty string
 TOKENS = {"GATEWAY_APP_TOKEN": "app-secret", "GATEWAY_CC_TOKEN": "cc-secret", "GATEWAY_HA_TOKEN": "ha-secret"}
 

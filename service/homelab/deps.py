@@ -1,20 +1,16 @@
 from dataclasses import dataclass
 
-from fastmcp import FastMCP
-from fastmcp.client.transports import ClientTransport, StreamableHttpTransport
+from fastmcp.client.transports import StreamableHttpTransport
 
 from homelab.settings import Settings
-
-# Where HA's MCP server lives: streamable HTTP in production, an in-memory FastMCP in tests.
-type Upstream = ClientTransport | FastMCP
 
 
 @dataclass(frozen=True)
 class Deps:
-    """Everything the Service reaches outside itself. Tests hand in fakes; add adapters here as features land."""
+    """Everything the Service reaches outside itself. Add adapters here as features land."""
 
     settings: Settings
-    ha: Upstream
+    ha: StreamableHttpTransport  # HA's MCP server
 
     @classmethod
     def from_settings(cls, settings: Settings):

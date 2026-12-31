@@ -6,8 +6,7 @@
 # container sees that process.
 #
 # Env: BWS_ACCESS_TOKEN, BWS_PROJECT_ID (required); BWS_SERVER_URL (optional,
-# e.g. https://vault.bitwarden.eu); SECRETS_RUNNER overrides the container
-# command (tests use a fake).
+# e.g. https://vault.bitwarden.eu).
 
 SECRETS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SECRETS_IMAGE=localhost/homelab-secrets-tools:bws-2.1.0
@@ -21,10 +20,6 @@ secrets_init() {
   [[ -n "${BWS_ACCESS_TOKEN:-}" ]] || die "BWS_ACCESS_TOKEN not set"
   [[ -n "${BWS_PROJECT_ID:-}" ]] || die "BWS_PROJECT_ID not set"
   command -v jq >/dev/null || die "jq not found"
-  if [[ -n "${SECRETS_RUNNER:-}" ]]; then
-    read -ra RUNNER <<<"$SECRETS_RUNNER"
-    return
-  fi
   local engine=podman
   command -v podman >/dev/null || engine=docker
   if ! "$engine" image inspect "$SECRETS_IMAGE" >/dev/null 2>&1; then

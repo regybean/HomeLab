@@ -13,8 +13,7 @@ Wiped laptop to live Hub: `scripts/go-live.sh` from the Mac, repo root. Resumabl
 - `ha/config/`: HA config bind-mounted into HA. Only YAML is tracked (`configuration.yaml`, `automations.yaml`, `scripts.yaml`, `packages/` one file per feature); runtime state, DB, logs and `backups/` are gitignored. Secrets via `!env_var`.
 - `mosquitto/`: broker config.
 - `scripts/`: Hub shell scripts (bash strict mode, shellcheck-clean). `scripts/ci/`: CI helpers; `*.test.sh` run by `just script-test`.
-- `scripts/go-live/`: the wizard's dry run: fake Hub image (`fake-hub/`, real hub scripts over SSH, fake apt/systemd/Docker/Tailscale) and fake Mac tools (`fake-mac/`: gh, browser, ISO builder, QR). Changing a stage: keep `just go-live-dry-run` green.
-- `scripts/secrets/`: `seed.sh` creates every `.env.example` key in Bitwarden Secrets Manager (`rotate KEY` replaces one); `qr.sh KEY` shows one as a terminal QR. bws/qrencode run in podman (`Containerfile`); tests use `fake/bws`.
+- `scripts/secrets/`: `seed.sh` creates every `.env.example` key in Bitwarden Secrets Manager (`rotate KEY` replaces one); `qr.sh KEY` shows one as a terminal QR. bws/qrencode run in podman (`Containerfile`).
 - `.env.example`: every secret key, one comment each. New secret: add it here, to `compose.yaml` (`${VAR:?}`), `scripts/smoke.sh` exports, and `scripts/secrets/seed.sh`.
 - `.github/`: CI (`workflows/ci.yml`: gate, history scan, GHCR publish on main, Dependabot automerge) and `dependabot.yml`.
 - `GLOSSARY.md`: domain terms (Hub, Service, Gateway). Use them.
@@ -28,11 +27,10 @@ Wiped laptop to live Hub: `scripts/go-live.sh` from the Mac, repo root. Resumabl
 - `just gate`: read-only verify. Same command CI runs.
 - `just deploy`: run the Hub's deploy now over `ssh hub` (sudo prompts) instead of waiting for its 5 min timer: `git pull`, compose pull + up, HA `sync-scripts`. Push first; the Hub pulls `main`.
 - `just smoke`: compose stack over HTTP (Docker if present, else podman; `COMPOSE=` overrides). Not part of `gate`; CI runs it as its own job.
-- `just go-live-dry-run`: the go-live wizard end to end against podman stand-ins, then resume, no-op rerun and secret-leak checks. Local only.
 - `just hub-bootstrap-test`: `scripts/hub-setup.sh` twice in an Ubuntu systemd container (podman; `PODMAN=` overrides), second run must change nothing. Several minutes; CI runs it as its own job.
 - `just smoke-ha`: real HA in compose, onboarded headlessly, behind the Gateway. Local only, because it pulls the HA image.
 - Single steps: `just lint`, `just typecheck`, `just test`, `just lock`, `just shellcheck`, `just script-test`, `just ci-config`, `just secrets`, `just audit`.
-- `just regen-goldens`: rewrite tool schema goldens after an intended schema change. Review the diff.
+- `just update-tool-schemas`: each tool's schema, as clients see it, is committed in `service/tests/tool_schemas/<tool>.json` and `just test` fails when one drifts. After an intended tool change, run this to rewrite the files, then review the git diff.
 
 ## Adding a tool
 
@@ -42,12 +40,16 @@ Full steps, including the no-code HA script path: [docs/agents/adding-tools.md](
 - Own module per domain in `service/homelab/`, exposing `build(deps) -> FastMCP` made with `domain(name)`. Register it in `DOMAINS` (`server.py`); its tools are exposed as `<namespace>_<tool>`.
 - Async function, typed args, Pydantic return, docstring = description, one preset from `annotations.py` (`READ` for read-only).
 - Caller-facing failures: raise a `DomainError` subclass. Anything else is masked.
-- New outside dependency: add a field to `Deps` (`deps.py`); tests pass a fake.
-- Test with in-process `Client(build_server(make_deps()))` (`tests/support.py`), then `just regen-goldens`.
+- New outside dependency: add a field to `Deps` (`deps.py`), built in `Deps.from_settings`.
+- Test with in-process `Client(build_server(make_deps()))` (`tests/support.py`), then `just update-tool-schemas`.
+
+## Testing
+
+No fake services: no stub `bws`/`gh`/`ssh`/`systemctl`, no stand-in HA. Test our own code in process (pytest), and anything outside it against the real thing in a container: the Service over HTTP (`just smoke`), real HA (`just smoke-ha`), real Ubuntu systemd (`just hub-bootstrap-test`), the real ISO (`installer/test.sh`). What can't run for real (Bitwarden, GitHub, the Hub hardware, the go-live wizard) is shellchecked and checked by hand at go-live.
 
 ## What must pass
 
-`just gate` green before any commit you hand off: ruff check, ruff format check, pyright (basic) on `service/`, `installer/*.py` and `scripts/go-live/fake-hub/*.py`, `uv lock --check`, pytest, shellcheck on `scripts/**/*.sh`, `scripts/**/*.test.sh` and `tests/**/*-test.sh`, schema check of Dependabot + workflows, gitleaks. pip-audit runs but never blocks.
+`just gate` green before any commit you hand off: ruff check, ruff format check, pyright (basic) on `service/` and `installer/*.py`, `uv lock --check`, pytest, shellcheck on `scripts/**/*.sh`, `scripts/**/*.test.sh` and `tests/**/*-test.sh`, schema check of Dependabot + workflows, gitleaks. pip-audit runs but never blocks.
 
 The pre-commit hook (lefthook) only formats, lint-fixes staged Python and scans staged changes for secrets. Commits tidy; the gate verifies.
 

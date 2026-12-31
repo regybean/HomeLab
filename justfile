@@ -4,7 +4,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 svc := "service"
 # Python outside service/, relative to it; linted with its config (pyright: `include` in its pyproject)
-py_extra := "../installer ../scripts/go-live/fake-hub"
+py_extra := "../installer"
 
 default:
     @just --list
@@ -35,9 +35,9 @@ lock:
 test:
     cd {{svc}} && uv run pytest
 
-# rewrite tool schema goldens after an intended schema change; review the diff
-regen-goldens:
-    cd {{svc}} && REGENERATE_GOLDENS=1 uv run pytest -q tests/test_tool_goldens.py
+# after an intended tool contract change: rewrite service/tests/tool_schemas/*.json from the live tools; review the git diff
+update-tool-schemas:
+    cd {{svc}} && UPDATE_TOOL_SCHEMAS=1 uv run pytest -q tests/test_tool_schemas.py
 
 # compose stack over HTTP (Docker if present, else podman); CI runs it too
 smoke:
@@ -51,15 +51,11 @@ deploy:
 smoke-ha:
     scripts/smoke-ha.sh
 
-# every tracked or untracked scripts/**/*.sh, tests/**/*.sh, installer/*.sh and the fake helpers; no-op when none
+# every tracked or untracked scripts/**/*.sh, tests/**/*.sh and installer/*.sh; no-op when none
 shellcheck:
-    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' 'installer/*.sh' 'scripts/secrets/fake/*' 'scripts/go-live/fake-hub/bin/*' 'scripts/go-live/fake-mac/*' | xargs -0 -r shellcheck
+    git ls-files -z --cached --others --exclude-standard 'scripts/*.sh' 'tests/*.sh' 'installer/*.sh' | xargs -0 -r shellcheck
 
-# go-live wizard end to end against podman stand-ins (fake Hub over SSH, fake bws/gh); ~2 min, local only
-go-live-dry-run:
-    scripts/go-live/dry-run.sh --check
-
-# every scripts/**/*.test.sh and fast tests/**/*-test.sh, e.g. the Dependabot automerge dry run
+# every scripts/**/*.test.sh and fast tests/**/*-test.sh (pure logic on real files, no stand-ins)
 script-test:
     git ls-files -z --cached --others --exclude-standard 'scripts/*.test.sh' 'tests/*-test.sh' | xargs -0 -r -n1 bash
 

@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-# Fake apt-get: packages are "installed" by fake dpkg-query already.
-set -euo pipefail
-exit 0

@@ -48,8 +48,8 @@ known-first-party = ["homelab"]
 "__init__.py" = ["F401"]
 
 [tool.pyright]
-# Python outside service/ (installer, go-live fakes) runs on the Hub/ISO builder but is checked here.
-include = [".", "../installer", "../scripts/go-live/fake-hub"]
+# Python outside service/ (installer) runs on the ISO builder but is checked here.
+include = [".", "../installer"]
 typeCheckingMode = "basic"
 venvPath = "."
 venv = ".venv"

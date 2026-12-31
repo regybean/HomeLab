@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-# Fake dpkg-query: every package is installed.
-set -euo pipefail
-printf 'install ok installed'
